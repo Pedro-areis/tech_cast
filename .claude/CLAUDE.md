@@ -58,6 +58,7 @@ Validados na Fase 0 (o `uv` foi instalado com `pipx install uv`; no WSL fica em 
 ```bash
 uv sync                                   # instalar dependências
 uv run pytest                             # testes
+uv run pytest -m live                     # testes que chamam serviços reais (fora da suíte padrão)
 uv run ruff check . && uv run ruff format --check .
 uv run ruff format .                      # formatar
 uv run alembic upgrade head               # aplicar migrations

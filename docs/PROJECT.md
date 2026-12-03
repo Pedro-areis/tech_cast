@@ -33,11 +33,11 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Pesquisa de notícias
 | Requisito | Status |
 |---|---|
-| RF04. Coletar notícias de um intervalo configurável (padrão: últimos 7 dias) | ❌ |
-| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ❌ |
-| RF06. Descartar notícias fora do período ou sem data de publicação | ❌ |
-| RF07. Remover duplicatas: mesma URL canônica, títulos muito parecidos e, na curadoria, o mesmo fato em veículos diferentes | ❌ |
-| RF08. Lista de fontes configurável, sem alterar código | ❌ |
+| RF04. Coletar notícias de um intervalo configurável (padrão: últimos 7 dias) | ⚠️ `RssNewsSource.fetch(start, end)`; o padrão de 7 dias entra no pipeline (Fase 6) |
+| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ⚠️ coleta normalizada; categoria na curadoria (Fase 4) e gravação no banco no pipeline (Fase 6) |
+| RF06. Descartar notícias fora do período ou sem data de publicação | ✅ |
+| RF07. Remover duplicatas: mesma URL canônica, títulos muito parecidos e, na curadoria, o mesmo fato em veículos diferentes | ⚠️ URL e título feitos; o mesmo fato em veículos diferentes fica para a curadoria (Fase 4) |
+| RF08. Lista de fontes configurável, sem alterar código | ✅ `config/feeds.toml` (caminho em `NEWS_FEEDS_FILE`) |
 
 ### Curadoria e roteiro
 | Requisito | Status |
