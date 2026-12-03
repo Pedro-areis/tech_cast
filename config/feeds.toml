@@ -1,0 +1,100 @@
+# Feeds RSS coletados pelo TechCast (ADR 0003, RF08).
+# Para incluir, remover ou trocar um feed, edite este arquivo; não é preciso mudar código.
+# O caminho do arquivo vem da variável NEWS_FEEDS_FILE.
+#
+# Campos: name (o veículo, como aparece no roteiro), url (endereço do feed RSS ou Atom),
+# lang (idioma: "pt" ou "en"; informativo por enquanto).
+
+# ---------- Brasileiros ----------
+
+[[feed]]
+name = "Tecnoblog"
+url = "https://tecnoblog.net/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Canaltech"
+url = "https://canaltech.com.br/rss/"
+lang = "pt"
+
+[[feed]]
+name = "Tecmundo"
+url = "https://rss.tecmundo.com.br/feed"
+lang = "pt"
+
+[[feed]]
+name = "Olhar Digital"
+url = "https://olhardigital.com.br/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Adrenaline"
+url = "https://adrenaline.com.br/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Mobile Time"
+url = "https://www.mobiletime.com.br/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Convergência Digital"
+url = "https://convergenciadigital.com.br/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Meio Bit"
+url = "https://meiobit.com/feed/"
+lang = "pt"
+
+[[feed]]
+name = "Núcleo"
+url = "https://nucleo.jor.br/feed/"
+lang = "pt"
+
+# ---------- Estrangeiros ----------
+
+[[feed]]
+name = "The Verge"
+url = "https://www.theverge.com/rss/index.xml"
+lang = "en"
+
+[[feed]]
+name = "TechCrunch"
+url = "https://techcrunch.com/feed/"
+lang = "en"
+
+[[feed]]
+name = "Ars Technica"
+url = "https://feeds.arstechnica.com/arstechnica/index"
+lang = "en"
+
+[[feed]]
+name = "Engadget"
+url = "https://www.engadget.com/rss.xml"
+lang = "en"
+
+[[feed]]
+name = "MIT Technology Review"
+url = "https://www.technologyreview.com/feed/"
+lang = "en"
+
+[[feed]]
+name = "BleepingComputer"
+url = "https://www.bleepingcomputer.com/feed/"
+lang = "en"
+
+[[feed]]
+name = "BBC Technology"
+url = "https://feeds.bbci.co.uk/news/technology/rss.xml"
+lang = "en"
+
+[[feed]]
+name = "The Register"
+url = "https://www.theregister.com/headlines.atom"
+lang = "en"
+
+[[feed]]
+name = "InfoQ"
+url = "https://feed.infoq.com/"
+lang = "en"

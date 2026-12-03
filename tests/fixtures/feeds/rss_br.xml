@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RSS 2.0 no formato do WordPress (Tecnoblog, Olhar Digital etc.). Período dos testes:
+     2026-11-23 00:00 UTC a 2026-11-30 00:00 UTC. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Veículo BR</title>
+    <link>https://veiculo-br.example/</link>
+    <description>Notícias de tecnologia</description>
+    <language>pt-BR</language>
+
+    <!-- Dentro do período; data com fuso -0300 (vira 2026-11-25 13:30 UTC);
+         link com rastreio e fragmento; resumo com HTML e entidades. -->
+    <item>
+      <title>Anatel aprova leilão do 6G &#8211; veja o que muda</title>
+      <link>https://Veiculo-BR.example/2026/11/anatel-6g/?utm_source=rss&amp;utm_medium=feed#comentarios</link>
+      <pubDate>Wed, 25 Nov 2026 10:30:00 -0300</pubDate>
+      <description><![CDATA[<p>A <strong>Anatel</strong> aprovou o edital &amp; o cronograma.</p><script>track()</script>]]></description>
+    </item>
+
+    <!-- Dentro do período, sem <description>: o resumo vem do content:encoded,
+         que traz a matéria inteira e precisa ser cortado. -->
+    <item>
+      <title>Review: o notebook mais leve do ano</title>
+      <link>https://veiculo-br.example/2026/11/review-notebook/</link>
+      <pubDate>Thu, 26 Nov 2026 12:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Testamos o notebook durante duas semanas. A bateria durou um dia inteiro de trabalho, a tela tem ótimo brilho e o teclado é confortável. O ponto fraco é o preço, que passa de dez mil reais na versão mais completa, e a falta de portas USB-A, que obriga o uso de adaptadores no dia a dia de quem ainda tem periféricos antigos. Também medimos o desempenho em compilação de código, edição de vídeo e jogos leves, e o resultado ficou acima da média da categoria em todos os testes que fizemos ao longo do período de avaliação.</p>]]></content:encoded>
+    </item>
+
+    <!-- Sem data: descartado (RF06). -->
+    <item>
+      <title>Notícia sem data de publicação</title>
+      <link>https://veiculo-br.example/2026/11/sem-data/</link>
+      <description>Não deve aparecer.</description>
+    </item>
+
+    <!-- Antes do período: descartado (RF04). -->
+    <item>
+      <title>Notícia da semana passada</title>
+      <link>https://veiculo-br.example/2026/11/antiga/</link>
+      <pubDate>Sun, 22 Nov 2026 23:59:59 +0000</pubDate>
+      <description>Fora do período.</description>
+    </item>
+
+    <!-- Exatamente no fim do período: descartado (o intervalo é [start, end)). -->
+    <item>
+      <title>Notícia no limite do período</title>
+      <link>https://veiculo-br.example/2026/11/limite/</link>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
+      <description>Fora do período.</description>
+    </item>
+
+    <!-- Mesmo link do primeiro item, publicado de novo no feed: duplicata por URL. -->
+    <item>
+      <title>Anatel aprova leilão do 6G (atualizado)</title>
+      <link>https://veiculo-br.example/2026/11/anatel-6g/</link>
+      <pubDate>Thu, 26 Nov 2026 09:00:00 +0000</pubDate>
+      <description>Atualização.</description>
+    </item>
+  </channel>
+</rss>
