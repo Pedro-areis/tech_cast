@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 
 from techcast.config import get_settings
+from techcast.db import models  # noqa: F401  (registra as tabelas no metadata)
 from techcast.db.base import Base
 from techcast.db.session import make_engine
 
