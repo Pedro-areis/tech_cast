@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atom no formato do The Register: só <updated>, sem <published>. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Foreign Outlet</title>
+  <id>tag:foreign.example,2026:feed</id>
+  <updated>2026-11-28T08:00:00Z</updated>
+
+  <entry>
+    <title>Chipmaker unveils 2nm roadmap</title>
+    <link rel="alternate" href="https://foreign.example/2026/11/28/chip_roadmap/"/>
+    <id>tag:foreign.example,2026:1</id>
+    <updated>2026-11-28T08:00:00Z</updated>
+    <summary type="html">&lt;p&gt;The company detailed its &lt;em&gt;2nm&lt;/em&gt; plans.&lt;/p&gt;</summary>
+  </entry>
+
+  <!-- Mesmo título do item acima, com outra pontuação e outro link, publicado depois
+       (republicação): duplicata por título. Fica o mais antigo. -->
+  <entry>
+    <title>Chipmaker unveils 2nm roadmap!</title>
+    <link rel="alternate" href="https://foreign.example/2026/11/28/chip_roadmap_v2/"/>
+    <id>tag:foreign.example,2026:2</id>
+    <updated>2026-11-28T09:30:00Z</updated>
+    <summary>Republished.</summary>
+  </entry>
+
+  <!-- Assunto parecido, notícia diferente: não é duplicata. -->
+  <entry>
+    <title>Chipmaker delays 2nm roadmap</title>
+    <link rel="alternate" href="https://foreign.example/2026/11/29/chip_delay/"/>
+    <id>tag:foreign.example,2026:3</id>
+    <updated>2026-11-29T10:00:00Z</updated>
+    <summary>Delay.</summary>
+  </entry>
+
+  <!-- Mesma matéria do feed BR (mesmo link canônico), repostada aqui: duplicata
+       entre feeds. A do feed BR é mais antiga e fica. -->
+  <entry>
+    <title>Brazil approves 6G auction</title>
+    <link rel="alternate" href="https://veiculo-br.example/2026/11/anatel-6g/?utm_campaign=x"/>
+    <id>tag:foreign.example,2026:4</id>
+    <updated>2026-11-27T10:00:00Z</updated>
+    <summary>Repost.</summary>
+  </entry>
+</feed>
