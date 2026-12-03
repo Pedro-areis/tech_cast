@@ -4,7 +4,15 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from techcast.db.base import Base, str_enum, utc_now
@@ -16,7 +24,7 @@ if TYPE_CHECKING:
 
 class EpisodeStatus(enum.StrEnum):
     """Estado do episódio no pipeline (RF19). As transições válidas entre estes
-    estados ficam na máquina de estados (tarefa 3 da Fase 2)."""
+    estados ficam na máquina de estados, em `episodes/state.py`."""
 
     PENDING = "pending"
     RESEARCHING = "researching"
@@ -44,8 +52,19 @@ class DeliveryStatus(enum.StrEnum):
     FAILED = "failed"
 
 
+# `failed_stage` tem valor se, e somente se, o episódio está em `failed`. A máquina de
+# estados (`episodes/state.py`) já garante isso; a CHECK faz o banco recusar um estado
+# incoerente mesmo numa escrita que não passe por ela.
+FAILED_STAGE_IFF_FAILED = (
+    "(status = 'failed' AND failed_stage IS NOT NULL)"
+    " OR (status != 'failed' AND failed_stage IS NULL)"
+)
+
+
 class Episode(Base):
     __tablename__ = "episodes"
+    # O nome curto vira `ck_episodes_failed_stage_iff_failed` pela NAMING_CONVENTION.
+    __table_args__ = (CheckConstraint(FAILED_STAGE_IFF_FAILED, name="failed_stage_iff_failed"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Semana ISO do fim do período (ex.: "2026-W45"). UNIQUE: uma segunda execução do
@@ -82,6 +101,13 @@ class Episode(Base):
     deliveries: Mapped[list[Delivery]] = relationship(
         back_populates="episode", cascade="all, delete-orphan"
     )
+
+    def __init__(self, **kwargs: Any) -> None:
+        # O `default=` de `mapped_column` só é aplicado no flush (no INSERT). Sem isto,
+        # um `Episode()` recém-criado teria `status = None` em memória, e a máquina de
+        # estados recusaria o episódio antes de ele ir ao banco.
+        kwargs.setdefault("status", EpisodeStatus.PENDING)
+        super().__init__(**kwargs)
 
 
 class Story(Base):

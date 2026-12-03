@@ -33,6 +33,7 @@ def upgrade() -> None:
     sa.Column('audio_path', sa.String(length=512), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint("(status = 'failed' AND failed_stage IS NOT NULL) OR (status != 'failed' AND failed_stage IS NULL)", name=op.f('ck_episodes_failed_stage_iff_failed')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_episodes')),
     sa.UniqueConstraint('period_key', name=op.f('uq_episodes_period_key'))
     )
