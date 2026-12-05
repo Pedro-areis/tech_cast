@@ -147,7 +147,7 @@ Em qualquer opção, o texto é dividido em partes (o Google aceita ~5.000 bytes
 | Privacidade | Público | Privado |
 | Testável localmente | Não (o Spotify precisa alcançar o feed) | Sim |
 
-**Recomendação:** os dois estão registrados como candidatos (decisão D3 no `TASKS.md`). Sugestão: Telegram primeiro, porque fecha o MVP sem depender do deploy, e o feed RSS para o Spotify logo em seguida, aproveitando o mesmo MP3. Como a distribuição fica atrás da interface `Distributor`, a ordem não muda o resto do código.
+**Recomendação:** os dois estão registrados como candidatos (decisão D3 em "Decisões em aberto" da spec `docs/specs/001-mvp-podcast-semanal.md`). Sugestão: Telegram primeiro, porque fecha o MVP sem depender do deploy, e o feed RSS para o Spotify logo em seguida, aproveitando o mesmo MP3. Como a distribuição fica atrás da interface `Distributor`, a ordem não muda o resto do código.
 
 ## 5. Hospedagem (fase final)
 

@@ -1,4 +1,6 @@
-# Tarefas
+# Tarefas (arquivado)
+
+> **Arquivado em 2026-12-05.** Este era o backlog do projeto até a Fase 4. O plano agora está na spec [`docs/specs/001-mvp-podcast-semanal.md`](../specs/001-mvp-podcast-semanal.md), executada com `/executar`. Os links relativos abaixo apontam para a pasta antiga (`docs/`). Não edite este arquivo.
 
 Backlog do TechCast em fases. Cada tarefa segue o ciclo do `.claude/CLAUDE.md` e só avança com validação. Requisitos (RFxx) em [PROJECT.md](PROJECT.md); custos e limites em [FEASIBILITY.md](FEASIBILITY.md).
 
