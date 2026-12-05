@@ -1,0 +1,184 @@
+{
+ "period_start": "2026-11-27T00:00:00+00:00",
+ "period_end": "2026-12-04T00:00:00+00:00",
+ "items": [
+  {
+   "id": 21,
+   "title": "Jensen Huang muda versão e admite desvios de chips para a China, dizem parlamentares dos EUA",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-02T14:45:00"
+  },
+  {
+   "id": 22,
+   "title": "Uber Redesigns Ads Marketplace with Modular Architecture and Isolated Fleets",
+   "source_name": "InfoQ",
+   "published_at": "2026-12-02T14:53:00"
+  },
+  {
+   "id": 27,
+   "title": "Jensen Huang parou de negar o inegável",
+   "source_name": "Núcleo",
+   "published_at": "2026-12-02T17:44:25"
+  },
+  {
+   "id": 29,
+   "title": "Meta jura que vai penalizar conteúdos fubangos de IA",
+   "source_name": "Núcleo",
+   "published_at": "2026-12-02T18:55:00"
+  },
+  {
+   "id": 32,
+   "title": "GitHub derruba 7.800 repositórios ligados a GTA 6",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-02T22:28:53"
+  },
+  {
+   "id": 49,
+   "title": "US lawmakers say NVIDIA lawyer 'absolutely' contradicted Jensen Huang's testimony",
+   "source_name": "Engadget",
+   "published_at": "2026-12-03T11:37:02"
+  },
+  {
+   "id": 52,
+   "title": "Meta lança agente de IA pessoal Muse no Brasil com uso grátis",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T12:00:00"
+  },
+  {
+   "id": 54,
+   "title": "Meta peita ChatGPT e libera agente 24×7 de graça no Brasil",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T12:10:00"
+  },
+  {
+   "id": 55,
+   "title": "Old disc-burning driver sends Windows 11 PCs into a spin",
+   "source_name": "The Register",
+   "published_at": "2026-12-03T12:29:00"
+  },
+  {
+   "id": 57,
+   "title": "Instagram vai esconder conteúdo de IA não sinalizado",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T12:55:04"
+  },
+  {
+   "id": 75,
+   "title": "Big techs se unem por um mundo com criptografia pós-quântica",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T14:25:30"
+  },
+  {
+   "id": 78,
+   "title": "Tech companies issue urgent call for advanced security over AI threat",
+   "source_name": "BBC Technology",
+   "published_at": "2026-12-03T14:55:41"
+  },
+  {
+   "id": 79,
+   "title": "Medo da ‘super IA’? Por que Apple, Google e outras big techs estão pedindo criptografia pós-quântica",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T15:05:00"
+  },
+  {
+   "id": 88,
+   "title": "Software da era dos CDs está causando problemas no Windows 11",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T16:54:29"
+  },
+  {
+   "id": 93,
+   "title": "What is the threat to online security and how worried should we be?",
+   "source_name": "BBC Technology",
+   "published_at": "2026-12-03T17:33:59"
+  },
+  {
+   "id": 96,
+   "title": "Motorola Razr Flex 27 tem visual revelado em novo vazamento",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T17:54:36"
+  },
+  {
+   "id": 97,
+   "title": "Driver antigo pode impedir inicialização do Windows 11; saiba como resolver",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T18:00:00"
+  },
+  {
+   "id": 101,
+   "title": "‘Não acredito em uma única palavra’: congressistas dos EUA criticam Jensen Huang em sabatina",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T18:42:00"
+  },
+  {
+   "id": 105,
+   "title": "Como usar o Meta Muse no Brasil?",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T19:00:00"
+  },
+  {
+   "id": 107,
+   "title": "Rockstar derruba quase 8 mil ports não oficiais de GTA 6 para PC",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T19:15:00"
+  },
+  {
+   "id": 114,
+   "title": "Nvidia CEO Jensen Huang blamed supply chain ‘leakages’ for chip smuggling",
+   "source_name": "TechCrunch",
+   "published_at": "2026-12-03T19:52:11"
+  },
+  {
+   "id": 119,
+   "title": "6 key takeaways from Jensen Huang's Senate Banking Committee testimony",
+   "source_name": "Engadget",
+   "published_at": "2026-12-03T20:22:20"
+  },
+  {
+   "id": 123,
+   "title": "CEO da Nvidia admite que chips da empresa são contrabandeados",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T20:28:38"
+  },
+  {
+   "id": 125,
+   "title": "Razr Flex 27: imagens ‘oficiais’ do celular dobrável da Motorola são divulgadas",
+   "source_name": "Tecmundo",
+   "published_at": "2026-12-03T20:30:00"
+  },
+  {
+   "id": 126,
+   "title": "Instagram vai punir quem posta fotos realistas feitas por IA sem aviso",
+   "source_name": "Canaltech",
+   "published_at": "2026-12-03T20:33:08"
+  },
+  {
+   "id": 127,
+   "title": "Para que serve o Muse da Meta? Saiba por que é diferente da Meta AI",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T20:34:45"
+  },
+  {
+   "id": 133,
+   "title": "Câmara aprova PL das Big Techs para fiscalizar plataformas digitais",
+   "source_name": "Tecnoblog",
+   "published_at": "2026-12-03T21:02:57"
+  },
+  {
+   "id": 153,
+   "title": "Trump backs congressional investigation into Nvidia CEO Jensen Huang",
+   "source_name": "TechCrunch",
+   "published_at": "2026-12-03T22:46:02"
+  },
+  {
+   "id": 156,
+   "title": "The biggest revelations of Jensen Huang's week in Washington",
+   "source_name": "BBC Technology",
+   "published_at": "2026-12-03T22:51:27"
+  }
+ ],
+ "responses": [
+  "{\n  \"stories\": [\n    {\n      \"title\": \"CEO da Nvidia admite vazamento de chips para a China em sabatina no Congresso dos EUA\",\n      \"category\": \"negocios\",\n      \"is_rumor\": false,\n      \"item_ids\": [21, 27, 49, 101, 114, 119, 123, 153, 156]\n    },\n    {\n      \"title\": \"Big techs se unem para acelerar a adoção de criptografia pós-quântica\",\n      \"category\": \"seguranca\",\n      \"is_rumor\": false,\n      \"item_ids\": [75, 78, 79, 93]\n    },\n    {\n      \"title\": \"Meta lança o agente de IA pessoal Muse no Brasil\",\n      \"category\": \"ia\",\n      \"is_rumor\": false,\n      \"item_ids\": [52, 54, 105, 127]\n    },\n    {\n      \"title\": \"Instagram e Facebook passarão a penalizar conteúdos gerados por IA sem aviso\",\n      \"category\": \"ia\",\n      \"is_rumor\": false,\n      \"item_ids\": [29, 57, 126]\n    },\n    {\n      \"title\": \"Câmara dos Deputados aprova PL das Big Techs para regulação de plataformas no Brasil\",\n      \"category\": \"negocios\",\n      \"is_rumor\": false,\n      \"item_ids\": [133]\n    },\n    {\n      \"title\": \"Rockstar e Take-Two derrubam repositórios de ports não oficiais de GTA 6 no GitHub\",\n      \"category\": \"cultura\",\n      \"is_rumor\": false,\n      \"item_ids\": [32, 107]\n    },\n    {\n      \"title\": \"Uber redesenha plataforma de anúncios com arquitetura modular e isolamento de falhas\",\n      \"category\": \"desenvolvimento\",\n      \"is_rumor\": false,\n      \"item_ids\": [22]\n    },\n    {\n      \"title\": \"Atualização do Windows 11 causa boot loop em PCs com drivers antigos de gravação de CD\",\n      \"category\": \"infraestrutura\",\n      \"is_rumor\": false,\n      \"item_ids\": [55, 88, 97]\n    },\n    {\n      \"title\": \"Vazamentos revelam design e especificações do novo dobrável Motorola Razr Flex 27\",\n      \"category\": \"mobile\",\n      \"is_rumor\": true,\n      \"item_ids\": [96, 125]\n    }\n  ]\n}",
+  "{\"title\":\"TechCast: Sabatina da Nvidia no Congresso, Aliança por Criptografia Pós-Quântica e o Agente Meta Muse\",\"sections\":[{\"kind\":\"opening\",\"heading\":\"Boas-vindas ao TechCast da semana\",\"text\":\"Olá, dev, entusiasta e profissional da tecnologia! Seja muito bem-vindo a mais um episódio do TechCast, o seu podcast semanal com as principais novidades do universo tecnológico. Aqui quem fala é o seu apresentador e hoje trazemos o resumo dos fatos mais marcantes ocorridos entre os dias 27 de novembro e 3 de dezembro de 2026. No programa de hoje, vamos detalhar a polêmica sabatina do presidente executivo da Nvidia no Congresso norte-americano sobre o vazamento de chips para o mercado chinês. Falaremos também sobre a união de oito gigantes da tecnologia para acelerar a adoção da criptografia pós-quântica. No campo da inteligência artificial, destacamos o lançamento do agente pessoal Muse da Meta no Brasil e as novas punições do Instagram e Facebook para quem publica conteúdo gerado por IA sem sinalização. Na esfera regulatória nacional, trazemos a aprovação do Projeto de Lei das Big Techs na Câmara dos Deputados. Além disso, abordamos a ação da Rockstar e Take-Two derrubando milhares de projetos no GitHub, o redesenho da arquitetura de anúncios da Uber, o problema no Windows 11 provocado por drivers antigos de gravação de CD e os vazamentos do dobrável Motorola Razr Flex 27. Fique ligado porque o episódio de hoje está repleto de análises técnicas e informações relevantes!\",\"story_numbers\":[]},{\"kind\":\"story\",\"heading\":\"Jensen Huang enfrenta Congresso dos EUA sobre desvio de chips\",\"text\":\"Iniciamos o nosso boletim com um dos momentos mais tensos da semana no setor de semicondutores e política internacional. O presidente executivo da Nvidia, Jensen Huang, enfrentou uma intensa sabatina perante o Comitê Bancário do Senado dos Estados Unidos, além de reuniões a portas fechadas com parlamentares norte-americanos. Em um gesto simbólico notado pela imprensa, Huang compareceu aos depoimentos sem a sua tradicional jaqueta de couro. De acordo com informações divulgadas pelo Núcleo e pelo Tecmundo, o executivo mudou o seu discurso e finalmente admitiu que ocorrem desvios e contrabando de processadores gráficos de alto desempenho da empresa para a China. Em momentos anteriores, o executivo vinha negando veementemente qualquer irregularidade e defendia a presença comercial da empresa no mercado chinês. Conforme detalhou o portal TechCrunch, Huang explicou em seu depoimento no Senado que a Nvidia enfrenta graves vazamentos na sua cadeia de suprimentos e distribuição, argumentando que a companhia não consegue rastrear com precisão o destino dos componentes caso os seus clientes diretos decidam revendê-los no mercado secundário. Além disso, segundo apurou o Tecnoblog, o comandante da Nvidia negou ter qualquer conhecimento sobre a participação da empresa Megaspeed nesses esquemas de desvio não autorizados. No entanto, a tensão aumentou quando a publicação Engadget revelou que advogados da própria Nvidia apresentaram informações aos congressistas que contradisseram abertamente o depoimento prestado pelo CEO. O próprio Huang sustentou durante a audiência que fez declarações verdadeiras diante do comitê. Conforme relatado pelo Tecmundo, a reação dos senadores foi de extrema desconfiança, com parlamentares afirmando publicamente que não acreditavam em uma única palavra do executivo. Para complicar ainda mais o cenário, o TechCrunch destacou que o presidente Donald Trump manifestou apoio a uma investigação rigorosa, firme e concisa contra o líder da Nvidia, que até então era considerado um aliado importante da administração. Todas essas revelações, conforme destacou a BBC Technology, tornam esta semana um marco decisivo e delicado para o futuro regulatório das grandes empresas de tecnologia nos Estados Unidos.\",\"story_numbers\":[1]},{\"kind\":\"story\",\"heading\":\"Big techs formam aliança por criptografia pós-quântica\",\"text\":\"Saindo do campo político dos semicondutores e migrando para a segurança de dados global, a indústria de tecnologia começou a se movimentar fortemente para enfrentar as futuras ameaças de computação avançada. Segundo reportagem publicada pelo Tecnoblog, oito grandes empresas de tecnologia, incluindo gigantes como Google, Microsoft, Amazon e Apple, formalizaram uma aliança estratégica global. O objetivo dessa união é acelerar a transição e a adoção da Criptografia Pós-Quântica, conhecida pela sigla PQC, como um novo padrão essencial de segurança em toda a infraestrutura da internet. Essa mobilização conjunta ocorre após um alerta severo emitido pela Agência de Segurança Nacional dos Estados Unidos, a NSA. De acordo com a cobertura da BBC Technology, a agência norte-americana enfatizou que o avanço acelerado dos sistemas de inteligência artificial e o desenvolvimento dos computadores quânticos exigem atualizações cibernéticas urgentes. O Tecmundo ressaltou que a principal preocupação dos especialistas é o risco iminente de que superinteligências artificiais e máquinas quânticas consigam quebrar os métodos de criptografia tradicionais que hoje protegem transações bancárias, comunicações governamentais e dados corporativos no mundo todo. Como explicou a BBC Technology em análise sobre o tema, embora o perigo total pareça distante para o usuário comum, governos e corporações precisam reestruturar seus protocolos de segurança cibernética imediatamente para garantir que as informações permaneçam sigilosas quando o poder computacional atingir patamares sem precedentes.\",\"story_numbers\":[2]},{\"kind\":\"story\",\"heading\":\"Meta expande ecossistema com IA Muse e penaliza IA não rotulada\",\"text\":\"Enquanto as preocupações de segurança quântica avançam nos bastidores, no ecossistema de inteligência artificial aplicável ao consumidor final a Meta trouxe movimentos bastante pesados nesta semana. O primeiro grande anúncio é o lançamento oficial no Brasil do seu novo agente pessoal de inteligência artificial, batizado de Muse. De acordo com o Tecmundo e o Tecnoblog, a ferramenta chega de forma totalmente gratuita aos usuários brasileiros, podendo ser acessada via WhatsApp, por meio de um site próprio na web e através de aplicativos dedicados para celulares com Android, iPhone e também para computadores Mac. Conforme explicou o Tecnoblog, a proposta do Muse diferencia-se do modelo tradicional do Meta AI por focar na execução e automação de tarefas online de múltiplas etapas de forma autônoma. O agente é capaz de redigir e-mails, gerenciar reservas de viagens e acompanhar variações de preços de produtos na web em tempo real. O Tecmundo destacou que o aplicativo móvel do Muse organiza as interações do usuário em quatro abas principais: Chat, Feed, Ideias e Metas, visando facilitar a produtividade contínua do usuário ao longo do dia. Por outro lado, a mesma Meta anunciou medidas rígidas para combater a falta de transparência na criação de conteúdos com inteligência artificial em suas redes sociais. Segundo apurou o veículo Núcleo, a empresa prometeu penalizar criadores de conteúdo que utilizem inteligência artificial para produzir postagens sem avisar devidamente seus seguidores. Detalhando essa nova política, o Tecnoblog e o Canaltech informaram que o Instagram e o Facebook deixarão de recomendar publicações e perfis que utilizem inteligência artificial generativa realista em fotos, vídeos ou áudios sem rotular a mídia de maneira ostensiva. O Canaltech fez questão de esclarecer uma ressalva técnica importante informada pela própria Meta: as punições não afetarão todo e qualquer uso de inteligência artificial, como no caso de animações no estilo três D ou personagens claramente fictícios, focando estritamente em mídias que simulam a realidade e que possam enganar o público caso não sejam devidamente identificadas.\",\"story_numbers\":[3,4]},{\"kind\":\"story\",\"heading\":\"Câmara dos Deputados aprova PL das Big Techs no Brasil\",\"text\":\"Ainda abordando o ambiente digital e a regulação sobre as empresas de tecnologia, tivemos um acontecimento importante no cenário legislativo brasileiro nesta semana. Conforme noticiado pelo portal Tecnoblog, a Câmara dos Deputados aprovou o Projeto de Lei das Big Techs, uma proposta voltada para regulamentar e fiscalizar a atuação de grandes plataformas digitais no mercado nacional. A principal inovação do projeto é conceder novos e amplos poderes ao Conselho Administrativo de Defesa Econômica, o CADE, capacitando o órgão a monitorar e atuar com mais firmeza na regulação concorrencial do setor de tecnologia. O texto do projeto aprovado pelos deputados federais visa garantir regras mais claras de concorrência e combater o domínio abusivo do mercado digital. Após ser aprovado em plenário na Câmara, a matéria não se torna lei imediatamente, pois o projeto de lei ainda precisa passar por todo o trâmite de análise, discussão e votação pelos parlamentares no Senado Federal antes de ir à sanção.\",\"story_numbers\":[5]},{\"kind\":\"story\",\"heading\":\"Rockstar e Take-Two derrubam projetos não oficiais de GTA 6 no GitHub\",\"text\":\"Passando do direito público para a proteção severa de propriedade intelectual na indústria de jogos eletrônicos, a desenvolvedora Rockstar Games e a sua distribuidora Take-Two Interactive promoveram uma limpa sem precedentes no GitHub nesta semana. De acordo com informações reveladas pelo Tecnoblog e pelo Tecmundo, a Take-Two enviou um conjunto de onze notificações oficiais de remoção por violação de direitos autorais à plataforma de hospedagem de código. O resultado dessa ação jurídica foi a remoção imediata de cerca de sete mil e oitocentos repositórios hospedados no GitHub. Conforme apontaram as matérias do Tecnoblog e do Tecmundo, a varredura atingiu diretamente projetos e tentativas da comunidade de desenvolvedores de criar portas, adaptações e versões não oficiais do aguardado jogo Grand Theft Auto seis voltadas para a plataforma de computadores pessoais. A Take-Two demonstrou tolerância zero com qualquer tentativa de engenharia reversa ou distribuição de ativos não autorizados antes do lançamento oficial do título no mercado.\",\"story_numbers\":[6]},{\"kind\":\"story\",\"heading\":\"Uber reformula arquitetura do seu mercado de anúncios\",\"text\":\"Para os engenheiros de software e arquitetos de sistemas que nos ouvem, a Uber divulgou detalhes técnicos valiosos sobre uma grande reformulação na sua infraestrutura interna. Segundo análise publicada por Leela Kumili no portal especializado InfoQ, a Uber reestruturou por completo a arquitetura do seu mercado de anúncios, o Ads Marketplace. O novo design foi projetado para suportar múltiplos formatos de publicidade, diferentes fontes de oferta e novos modelos de compra integrando as plataformas Uber Eats, Uber Rider e canais externos fora do ecossistema principal. A grande sacada arquitetural da equipe de engenharia foi separar claramente a camada de provedores de oferta, a camada de orquestração e a camada de provedores de demanda. Para impedir que regras e especificidades de produtos contaminem o núcleo do marketplace, a Uber implementou o componente AdSpec e extensões de requisição que mantêm o contexto do produto isolado do núcleo central. Adicionalmente, a infraestrutura passou a contar com isolamento de falhas de provedores e frotas de produção separadas, garantindo resiliência operacional contínua enquanto preserva uma única base de código compartilhada por todo o sistema.\",\"story_numbers\":[7]},{\"kind\":\"story\",\"heading\":\"Incompatibilidade no Windows 11 causa reinicializações em PCs antigos\",\"text\":\"No universo dos sistemas operacionais, a atualização recente do Windows onze trouxe dor de cabeça para quem ainda utiliza periféricos e softwares antigos. Conforme apurado pelo veículo The Register e reportado pelo Tecnoblog, a atualização opcional e de prévia do Windows onze identificada pelo código KB5127936 causou falhas graves de inicialização. O problema afeta computadores que possuem instalados drivers antigos destinados à gravação de discos de CD e DVD. A falha ocorre devido a uma incompatibilidade direta desses drivers obsoletos com a Segurança Baseada em Virtualização, conhecida como VBS, um importante recurso de proteção do sistema da Microsoft. Quando a atualização é instalada, os sistemas afetados entram em uma tela azul ou no infame ciclo infinito de reinicializações, conhecido como boot loop, impedindo o carregamento normal do computador. De acordo com o Tecmundo, a Microsoft já reconheceu publicamente a existência da falha e comunicou que lançará uma solução definitiva para o problema nos próximos dias através de uma nova atualização.\",\"story_numbers\":[8]},{\"kind\":\"story\",\"heading\":\"Vazamentos indicam especificações do dobrável Motorola Razr Flex 27\",\"text\":\"Para fechar o bloco de notícias de dispositivos móveis, temos informações do setor de inteligência de mercado, mas vale o alerta importante: trata-se inteiramente de um rumor e especulação não confirmada! De acordo com imagens vazadas com aspecto oficial divulgadas em matérias do Tecnoblog e do Tecmundo, os primeiros detalhes do novo smartphone dobrável Motorola Razr Flex 27 vieram a público. As especulações apontam que o novo modelo de topo de linha dobrável da marca virá equipado com uma generosa tela interna de seis polegadas e noventa e duas frações. Além disso, no quesito de processamento e fotografia, os vazamentos indicam que o dispositivo contará com o avançado processador Snapdragon 8 Gen 5 e um conjunto fotográfico duplo com duas câmeras traseiras de cinquenta megapixels cada. Reiteramos aos nossos ouvintes que a Motorola não fez nenhum pronunciamento oficial confirmando o design ou as especificações técnicas divulgadas, devendo os dados ser tratados como boatos até o lançamento oficial.\",\"story_numbers\":[9]},{\"kind\":\"closing\",\"heading\":\"Encerramento e considerações finais\",\"text\":\"E assim encerramos este episódio recheado de análises e novidades do TechCast. Tivemos um panorama completo sobre os desdobramentos governamentais da Nvidia nos Estados Unidos, a nova aliança pela segurança pós-quântica, as atualizações da Meta, os avanços na regulação das plataformas no Brasil e os destaques técnicos em infraestrutura e hardware. Muito obrigado pela sua audiência e companhia! Não se esqueça de assinar nosso podcast e compartilhar com seus colegas da área de tecnologia. Um grande abraço a todos e até a próxima semana!\",\"story_numbers\":[]}]}"
+ ]
+}

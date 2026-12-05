@@ -6,7 +6,14 @@ Status: ⬜ não iniciada · 🔄 em andamento · ✅ concluída
 
 ## Estado atual
 
-- **Atualizado em:** 2026-12-02
+- **Atualizado em:** 2026-12-03
+- **Sessão de 2026-12-03/04 (Fase 4):** Fase 3 aceita (PR #3 mergeado). O dono escolheu `httpx` direto (ADR 0006) e pediu para seguir a Fase 4 inteira, parando só em decisão de arquitetura nova. Fase 4 implementada na branch `fase-4-curadoria-e-roteiro` (criada pelo agente; **nada commitado**: commits e push com o dono). Entregue:
+  - `content/gemini.py`: `GeminiLLMProvider` (chave no cabeçalho `x-goog-api-key`, novas tentativas em 429/500/502/503/504/timeout com espera dobrando a partir de `LLM_RETRY_WAIT`, falha imediata em 400/401/403/404, `LLMError`). `content/factory.py`: `build_llm_provider` monta o `FallbackLLMProvider` se `LLM_FALLBACK_MODEL` estiver definido. Novas variáveis no `config.py` e no `.env.example` (`LLM_*`, `SCRIPT_MIN_WORDS`, `SCRIPT_MAX_WORDS`); a chave é `SecretStr`.
+  - `content/schemas.py` (modelos Pydantic `Curation` e `Script`, que também viram o `responseJsonSchema`), `content/prompts.py` (curadoria e roteiro) e `content/generation.py` (as duas chamadas, cada uma com até `LLM_INVALID_OUTPUT_RETRIES`=2 novas tentativas, anexando ao prompt os motivos da recusa). A validação do roteiro cobre: abertura e encerramento, toda pauta coberta, pauta inexistente, faixa de palavras e trecho de 12+ palavras copiado de uma matéria. Ids inventados ou repetidos na curadoria são descartados sem nova chamada.
+  - `content/stage.py`: `run_scripting(episode, llm)`. Em sucesso, grava `Episode.script`, as `Story` (na ordem de fala), o `story_id` de cada notícia usada e a categoria no `NewsItem`, e avança para `synthesizing`. Em falha, chama `state.fail` (`failed` em `scripting`) sem gravar nada do roteiro. Não faz commit (papel do pipeline). Reprocessar substitui as pautas antigas.
+  - Testes: 135 passam, ruff limpo, `alembic check` limpo, sem migration nova. Respostas reais gravadas em `tests/fixtures/llm/gemini_week.json` (das notícias, só título, veículo e data). Teste `live`: `uv run pytest -m live tests/test_scripting_live.py -s` (com `RECORD_LLM_FIXTURES=1`, regrava o fixture; o roteiro sai em `data/live/script.txt`). Duas rodadas reais sem 503, com JSON válido de primeira (números no `FEASIBILITY.md`).
+  - **Decisões tomadas pelo agente dentro do plano (para o dono revisar no aceite):** (1) o roteiro cita **pautas** (`story_numbers`), não notícias; as fontes de cada seção são as notícias das pautas. (2) Categorias fixas em `Category` (ia, seguranca, mobile, negocios, infraestrutura, desenvolvimento, produtos, ciencia, cultura, outra). (3) Regra editorial de vida pessoal no prompt: "só quando afeta diretamente uma empresa, um produto ou o mercado; nada de fofoca". (4) Prompt pede 6 a 10 pautas, com 1 ou 2 técnicas e 1 ou 2 de cultura tech se houver material. (5) O LLM recebe a faixa-alvo de 1.800 a 2.100 palavras; a validação aceita de 1.500 a 2.250. (6) `run_scripting` faz a transição de estado (avança ou marca falha), e o pipeline da Fase 6 só faz o commit.
+  - **Achados:** (a) o `gemini-3.5-flash` responde como `gemini-3.6-flash` (apelido), então o 3.6 não serve de reserva; o `LLM_FALLBACK_MODEL` ficou vazio. (b) **Janela dos feeds:** a maioria cobre só 0,2 a 2,4 dias (10 a 50 itens), e uma coleta semanal pega só os últimos 1 ou 2 dias. Virou a decisão pendente D9 (Fase 6).
 - **Sessão de 2026-12-02 (Fase 3):** Fase 2 aceita (PR #2 mergeado pelo dono). Fase 3 implementada na branch `fase-3-pesquisa-de-noticias`, **com commits e push feitos pelo agente**, por autorização do dono válida só para esta sessão (não é regra nova). Entregue:
   - `config/feeds.toml` com os 18 feeds do ADR 0003; caminho em `NEWS_FEEDS_FILE`, resumo em `NEWS_SUMMARY_MAX_CHARS` (500), timeout em `NEWS_FETCH_TIMEOUT` (20 s). `load_feeds` falha alto em configuração inválida (arquivo vazio, sem `name`/`url`, nome repetido); a coleta, não.
   - `news/normalize.py`: URL canônica (esquema/host em minúsculas, sem porta padrão, sem fragmento, sem `utm_*`/`fbclid`/`gclid`/`ref`/`source`/..., query ordenada; o caminho e a barra final não mudam), HTML para texto (tira `script`/`style`, desfaz entidades), corte do resumo em palavra inteira com "…", data do `feedparser` para `datetime` UTC com fuso.
@@ -24,15 +31,15 @@ Status: ⬜ não iniciada · 🔄 em andamento · ✅ concluída
   - **Segunda rodada, 18 feeds (419 itens: 245 pt, 174 en), gemini-3.5-flash:** curadoria 36.145 tokens de entrada, 570 de saída e 3.634 de raciocínio (22 s); roteiro 6.248 de entrada, 3.363 de saída e 10.012 de raciocínio (82 s). Total por episódio: ~42,4 mil de entrada e ~17,6 mil de saída (com raciocínio). 2.043 palavras, 8 seções, 77 fontes, JSON válido, **sem nenhum 503 nessa rodada**. As pautas escolhidas tiveram 42 itens em português e 35 em inglês (mistura equilibrada), mas nenhuma pauta saiu do InfoQ nem foi de desenvolvimento ou arquitetura: a curadoria ainda favorece notícia geral, e o ajuste de prompt para profundidade técnica fica para a Fase 4.
   - **Primeira rodada, 14 feeds (gemini-3.5-flash, 378 itens):** curadoria com 35.706 tokens de entrada, 388 de saída e 3.632 de raciocínio; roteiro com 3.220 de entrada, 3.458 de saída e 6.979 de raciocínio. Total por episódio: ~38,9 mil de entrada e ~14,5 mil de saída (com raciocínio). O roteiro saiu com 2.111 palavras (alvo 1.500 a 2.250), 8 seções, 29 fontes distintas, nenhum id inválido, JSON válido de primeira, tom e pt-BR bons, rumores marcados como rumor.
   - **Achado principal: confiabilidade, não qualidade.** O `gemini-2.5-flash` não está disponível para contas novas (404). Em 2026-11-11, `gemini-3.8-flash` e `gemini-3.7-flash` não responderam nem a um "olá" em 100 s; `gemini-3.6-flash` e `gemini-3.5-flash` devolveram 503 ("alta demanda") em várias chamadas, e um dos roteiros falhou nas 4 tentativas. Com nova tentativa (espera de 15 s por tentativa) as execuções terminaram, mas a curadoria levou 16 a 45 s e o roteiro 59 s. Nenhum 429 apareceu. Ainda não há um modelo estável escolhido.
-- **Em andamento:** nada. Fase 3 completa, aguardando validação do dono.
-- **Bloqueios:** nenhum. D3, D4, D5 e D7 seguem pendentes. Preferência do dono no canal (D3): gosta mais do Spotify, mas quer comparar com o Telegram antes de decidir.
+- **Em andamento:** nada. Fase 4 completa, aguardando validação do dono.
+- **Bloqueios:** nenhum. D3, D4, D5, D7 e D9 seguem pendentes (D9 é nova e precisa de decisão antes da Fase 6). Preferência do dono no canal (D3): gosta mais do Spotify, mas quer comparar com o Telegram antes de decidir.
 - **Decisões de sessão:**
   - O dono autorizou o agente a criar branches (commits e push continuam com o dono, exceto quando ele liberar numa sessão específica, como na Fase 3).
   - Gemini no spike: `httpx` direto, duas chamadas, os feeds da lista atual (ver abaixo). O SDK `google-genai` fica para a Fase 4, com ADR próprio.
   - Feeds (D6), lista de 2026-11-12 (substitui o corte de 2026-11-09; falta o ADR): **18 feeds, 9 BR e 9 estrangeiros.** BR: Tecnoblog, Canaltech, Tecmundo, Olhar Digital, Adrenaline, Mobile Time, Convergência Digital, Meio Bit, Núcleo. Estrangeiros: The Verge, TechCrunch, Ars Technica, Engadget, MIT Technology Review, BleepingComputer, BBC Technology, The Register, InfoQ. Fora: Wired (cortado antes), Tom's Hardware, Google AI Blog, Hugging Face, OpenAI Blog, Cloudflare Blog, The Hacker News, Hacker News front page, Krebs, AWS News Blog, AnandTech. Reserva: NYT Technology, The Guardian, Showmetech, Folha Tec. O podcast deve ser técnico o bastante para quem trabalha na área, mas leve: pautas de cultura e entretenimento tech (GTA 6, caso Nvidia) são bem-vindas.
   - O dono dispensou o teste com os modelos lite (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`). Não repetir. A D1 segue aberta: só o `gemini-3.5-flash` foi avaliado de ponta a ponta; falta repetir em outro horário/dia para confirmar que os 503 foram pico passageiro. O roteiro do spike mencionou o lançamento do Gemini 4 Hydrogen, sucessor do 3.8 Flash (não verificado).
-- **Observações para a Fase 4 (a decidir com o dono):** (1) a mistura pt/en ficou equilibrada com 9 BR e 9 estrangeiros, mas falta profundidade técnica (nenhuma pauta de dev/arquitetura); pedir 1 a 2 pautas técnicas e 1 a 2 de cultura/entretenimento tech por episódio, para um público da área sem ficar massante. (2) Na primeira rodada ela agrupou notícias muito diferentes numa pauta (GTA 6 e PS5). (3) O dono considera pautas como GTA 6 e o caso Nvidia interessantes e bem-vindas; manter a marcação de rumor como rumor e definir só uma regra editorial para vida pessoal. (4) O pipeline precisa de nova tentativa com espera e, talvez, um segundo modelo de reserva, dada a taxa de 503.
-- **Próximo passo:** o dono valida a Fase 3 e abre o PR de `fase-3-pesquisa-de-noticias` para a `main`. Depois, Fase 4 (curadoria e roteiro): implementar o `GeminiLLMProvider` (decidir antes, com ADR, entre `httpx` direto e o SDK `google-genai`) e repetir o teste do `gemini-3.5-flash` em outro horário para fechar a confiabilidade (D1).
+- **Observações para a Fase 4 (atendidas nos prompts e no provedor; ver a sessão de 2026-12-03/04):** (1) a mistura pt/en ficou equilibrada com 9 BR e 9 estrangeiros, mas falta profundidade técnica (nenhuma pauta de dev/arquitetura); pedir 1 a 2 pautas técnicas e 1 a 2 de cultura/entretenimento tech por episódio, para um público da área sem ficar massante. (2) Na primeira rodada ela agrupou notícias muito diferentes numa pauta (GTA 6 e PS5). (3) O dono considera pautas como GTA 6 e o caso Nvidia interessantes e bem-vindas; manter a marcação de rumor como rumor e definir só uma regra editorial para vida pessoal. (4) O pipeline precisa de nova tentativa com espera e, talvez, um segundo modelo de reserva, dada a taxa de 503.
+- **Próximo passo:** o dono revisa a Fase 4 (código, as decisões listadas acima e um roteiro real em `data/live/script.txt`), commita na branch `fase-4-curadoria-e-roteiro` e abre o PR. Depois, Fase 5 (áudio, edge-tts com a voz Thalita, ADR 0002). Antes da Fase 6, decidir a D9 (coleta acumulada).
 
 ## Concluído
 
@@ -43,12 +50,14 @@ Status: ⬜ não iniciada · 🔄 em andamento · ✅ concluída
 - [x] D2. Provedor de TTS: edge-tts (Thalita) com Piper de fallback ([ADR 0002](adr/0002-provedor-de-tts.md))
 - [x] D6. Lista inicial de feeds: 18 feeds, 9 BR e 9 estrangeiros ([ADR 0003](adr/0003-lista-inicial-de-feeds.md))
 - [x] Interfaces dos provedores: ABC, síncronas, LLM genérico, RSS fora do `Distributor` ([ADR 0005](adr/0005-interfaces-dos-provedores.md))
+- [x] Cliente do Gemini: `httpx` direto, sem o SDK `google-genai` ([ADR 0006](adr/0006-cliente-http-do-gemini.md))
 
 ## Decisões pendentes
 
 - [ ] D3. Canal do MVP: Spotify (feed RSS) ou Telegram. Sugestão: Telegram primeiro (sem depender do deploy), RSS para o Spotify em seguida. Necessária na Fase 7.
 - [ ] D4. Quem pode pedir episódio manual (RF21): só o admin ou qualquer usuário. Sugestão: só o admin, para proteger cotas. Necessária na Fase 6.
 - [ ] D5. Dia e hora do episódio semanal. Sugestão: segunda-feira, 6h, `America/Sao_Paulo`. Necessária na Fase 6.
+- [ ] D9. Cobertura da semana: os feeds guardam só 0,2 a 2,4 dias de notícias (`FEASIBILITY.md`, medição da Fase 4). Sugestão: coletar todo dia (APScheduler) e acumular em `news_items`, e a etapa de pesquisa do episódio só vincula o que já está no banco. Isso leva a curadoria a ~2.000 a 2.800 itens por semana (~200 mil a 250 mil tokens [H]), então decidir junto um pré-filtro sem LLM ou uma curadoria em lotes. Necessária na Fase 6.
 - [ ] D7. Cadastrar cartão no Google Cloud (TTS) e na Oracle (hospedagem). Sugestão: sim, com alerta de orçamento em US$ 1; se não, Piper/edge-tts e outra hospedagem. Necessária nas Fases 5 e 9.
 
 ## ✅ Fase 0: Fundação do projeto
@@ -85,7 +94,7 @@ Status: ⬜ não iniciada · 🔄 em andamento · ✅ concluída
 
 **Aceite:** os testes provam que uma transição inválida é rejeitada e que um segundo episódio agendado na mesma semana falha no banco.
 
-## 🔄 Fase 3: Pesquisa de notícias (completa, aguardando aceite)
+## ✅ Fase 3: Pesquisa de notícias
 
 - [x] `RssNewsSource` com `httpx` + `feedparser`, lista de feeds configurável (RF08) (`news/rss.py`; lista em `config/feeds.toml`, caminho em `NEWS_FEEDS_FILE`)
 - [x] Normalização: URL canônica, data em UTC, veículo, resumo sem HTML (RF05) (`news/normalize.py`; resumo cortado em `NEWS_SUMMARY_MAX_CHARS`, padrão 500)
@@ -96,15 +105,15 @@ Status: ⬜ não iniciada · 🔄 em andamento · ✅ concluída
 
 **Aceite:** com os fixtures, a coleta retorna só itens do período, sem URLs repetidas, e um feed inválido gera log de aviso sem exceção.
 
-## ⬜ Fase 4: Curadoria e roteiro
+## 🔄 Fase 4: Curadoria e roteiro (completa, aguardando aceite)
 
-- [ ] Implementar o `LLMProvider` escolhido em D1, com chave por variável de ambiente
-- [ ] Prompt de curadoria: agrupar duplicatas em pautas, escolher por relevância, categorizar (RF09)
-- [ ] Prompt de roteiro: estrutura, transições, citação dos veículos, marcação de rumores, sem copiar trechos das matérias (RF10 a RF12)
-- [ ] Saída em JSON validada por Pydantic, com até 2 novas tentativas
-- [ ] Validação: tamanho entre ~1.500 e ~2.250 palavras e pelo menos uma fonte por pauta (RF13)
-- [ ] Persistir roteiro, pautas e o vínculo com as notícias (RF14)
-- [ ] Testes com respostas do LLM gravadas, incluindo uma resposta inválida
+- [x] Implementar o `LLMProvider` escolhido em D1, com chave por variável de ambiente (`content/gemini.py`, ADR 0006; `content/factory.py`)
+- [x] Prompt de curadoria: agrupar duplicatas em pautas, escolher por relevância, categorizar (RF09) (`content/prompts.py`)
+- [x] Prompt de roteiro: estrutura, transições, citação dos veículos, marcação de rumores, sem copiar trechos das matérias (RF10 a RF12)
+- [x] Saída em JSON validada por Pydantic, com até 2 novas tentativas (`content/schemas.py`, `content/generation.py`)
+- [x] Validação: tamanho entre ~1.500 e ~2.250 palavras e pelo menos uma fonte por pauta (RF13)
+- [x] Persistir roteiro, pautas e o vínculo com as notícias (RF14) (`content/stage.py`)
+- [x] Testes com respostas do LLM gravadas, incluindo uma resposta inválida (`tests/fixtures/llm/`, `test_scripting_recorded.py`)
 
 **Aceite:** um roteiro gerado de verdade (teste `live`) tem as seções esperadas e cita fontes; nos testes, uma resposta inválida dispara nova tentativa e, depois do limite, marca o episódio como `failed` em `scripting`.
 
