@@ -100,6 +100,13 @@ class Settings(BaseSettings):
     podcast_owner_name: str = ""
     podcast_owner_email: str = ""
 
+    # Interface web (Fase 8). Senha ou segredo vazios = área do admin desligada (503).
+    admin_password: SecretStr = SecretStr("")
+    # Chave que assina o cookie de sessão (use um valor longo e aleatório).
+    session_secret: SecretStr = SecretStr("")
+    session_max_age: int = Field(default=28800, gt=0)  # segundos; 8 h
+    session_https_only: bool = False  # `true` no deploy (cookie só por HTTPS)
+
     @model_validator(mode="after")
     def _check_schedule_settings(self) -> "Settings":
         try:
@@ -112,6 +119,17 @@ class Settings(BaseSettings):
                 "SCHEDULE_DAY_OF_WEEK deve usar mon, tue, wed, thu, fri, sat ou sun "
                 f"(recebido {self.schedule_day_of_week!r})"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _check_admin_settings(self) -> "Settings":
+        # Vazio = admin desligado; preenchido, precisa ser forte o bastante.
+        password = self.admin_password.get_secret_value()
+        secret = self.session_secret.get_secret_value()
+        if password and len(password) < 12:
+            raise ValueError("ADMIN_PASSWORD deve ter pelo menos 12 caracteres")
+        if secret and len(secret) < 32:
+            raise ValueError("SESSION_SECRET deve ter pelo menos 32 caracteres")
         return self
 
     @model_validator(mode="after")

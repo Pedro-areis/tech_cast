@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}TechCast: episódios{% endblock %}
+{% block content %}
+<h1>Episódios</h1>
+{% for item in items %}
+<article>
+  <h2>{{ item.title }}</h2>
+  <p>Publicado em {{ item.episode.updated_at.strftime("%d/%m/%Y") }}</p>
+  <audio controls preload="none" src="/audio/{{ item.episode.audio_path }}">Seu navegador não toca áudio.</audio>
+  {% if item.sources %}
+  <h3>Fontes</h3>
+  <ul>
+    {% for s in item.sources %}
+    <li><a href="{{ s.url|safe_url }}" rel="noopener noreferrer">{{ s.title }}</a> ({{ s.source_name }}, {{ s.published_at.strftime("%d/%m/%Y") }})</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</article>
+{% else %}
+<p>Nenhum episódio publicado ainda.</p>
+{% endfor %}
+{% endblock %}

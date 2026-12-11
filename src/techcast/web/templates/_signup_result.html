@@ -1,0 +1,8 @@
+{% if errors %}
+<ul class="error">
+  {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="ok">Cadastro feito! Falta um passo: abra o link abaixo no Telegram e toque em "Iniciar" para receber os episódios.</p>
+<p><a href="{{ link }}">{{ link }}</a></p>
+{% endif %}

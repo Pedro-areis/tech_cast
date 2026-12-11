@@ -1,16 +1,24 @@
 import logging
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
 
-from techcast.config import get_settings
+from techcast.config import Settings, get_settings
 from techcast.db.session import SessionLocal
 from techcast.episodes.pipeline import build_pipeline_deps
 from techcast.logging import configure_logging
 from techcast.news.factory import build_news_source
 from techcast.scheduler.jobs import build_scheduler
+from techcast.web.auth import LoginLimiter
 from techcast.web.feed import router as feed_router
+from techcast.web.routes.admin import login_router
+from techcast.web.routes.admin import router as admin_router
+from techcast.web.routes.public import router as public_router
+from techcast.web.templating import BASE
 
 logger = logging.getLogger(__name__)
 
@@ -40,12 +48,34 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("aplicação encerrada")
 
 
-app = FastAPI(title="TechCast", lifespan=lifespan)
+def create_app(settings: Settings) -> FastAPI:
+    """Monta a aplicação (padrão "factory").
+
+    O `SessionMiddleware` é fixado na construção e precisa do segredo já na hora, por isso
+    a app é montada a partir das `settings` recebidas (os testes passam as suas). Com o
+    segredo vazio o admin responde 503 (ver `web/auth.py`); o segredo aleatório abaixo só
+    evita que o middleware quebre e nunca é usado para abrir uma sessão.
+    """
+    app = FastAPI(title="TechCast", lifespan=lifespan)
+    app.state.login_limiter = LoginLimiter()
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret.get_secret_value() or secrets.token_urlsafe(32),
+        max_age=settings.session_max_age,
+        same_site="lax",  # o navegador não envia o cookie em POSTs vindos de outros sites
+        https_only=settings.session_https_only,
+    )
+    app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+    app.include_router(public_router)
+    app.include_router(feed_router)
+    app.include_router(login_router)
+    app.include_router(admin_router)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
 
 
-app.include_router(feed_router)
-
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app(get_settings())
