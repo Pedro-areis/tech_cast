@@ -28,7 +28,7 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 |---|---|
 | RF01. Cadastro com nome, e-mail, destino do canal (ex.: chat ID do Telegram) e data de cadastro | ❌ |
 | RF02. Preferências do usuário: canal de entrega e opção de pausar o recebimento | ❌ |
-| RF03. Vínculo com o Telegram por link de convite (`/start <token>`), sem o usuário digitar o chat ID | ❌ |
+| RF03. Vínculo com o Telegram por link de convite (`/start <token>`), sem o usuário digitar o chat ID | ⚠️ `distribution/telegram_link.py` (o link é gerado no cadastro, Fase 8) |
 
 ### Pesquisa de notícias
 | Requisito | Status |
@@ -68,10 +68,10 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Distribuição
 | Requisito | Status |
 |---|---|
-| RF23. Enviar o episódio aos usuários ativos por pelo menos um canal | ❌ |
+| RF23. Enviar o episódio aos usuários ativos por pelo menos um canal | ✅ `distribution/telegram.py` |
 | RF24. Registrar o status de entrega por usuário e reenviar o que falhou | ✅ `distribution/stage.py` (`Delivery` por usuário) |
-| RF25. Adicionar um canal novo sem alterar o pipeline (interface `Distributor`) | ❌ |
-| RF26. (Se o Spotify for escolhido) publicar um feed RSS de podcast válido | ❌ |
+| RF25. Adicionar um canal novo sem alterar o pipeline (interface `Distributor`) | ✅ `distribution/telegram.py` |
+| RF26. (Se o Spotify for escolhido) publicar um feed RSS de podcast válido | ✅ `web/feed.py` (validar no validador de podcast, manual) |
 
 ### Interface web
 | Requisito | Status |
