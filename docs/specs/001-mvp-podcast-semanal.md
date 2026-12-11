@@ -12,8 +12,8 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 1 | Testes de viabilidade | ✅ concluída | `fase-1-spikes` | — |
 | 2 | Modelo de dados | ✅ concluída | `fase-2-modelo-de-dados` (PR #2) | — |
 | 3 | Pesquisa de notícias | ✅ concluída | `fase-3-pesquisa-de-noticias` (PR #3) | — |
-| 4 | Curadoria e roteiro | 🟡 implementada, aguardando aceite | `fase-4-curadoria-e-roteiro` | aceite do dono (decisões 20 a 25) |
-| 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` | — |
+| 4 | Curadoria e roteiro | ✅ concluída | `fase-4-curadoria-e-roteiro` (PR #4) | — |
+| 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
 | 6 | Pipeline e agendamento | ⛔ bloqueada | — | D5, D9, P2 (pendências herdadas da Fase 5 no contrato) |
 | 7 | Distribuição | ⛔ bloqueada | — | D3, P3 |
 | 8 | Interface web | ⛔ bloqueada | — | D4, P4 |
@@ -327,13 +327,13 @@ Sem login, qualquer `/admin*` (exceto o login) → `303` para `/admin/login`.
   - [x] teste `live`: 425 itens de 18 veículos
 - Depende de: Fase 2
 
-### Fase 4 — Curadoria e roteiro 🟡
+### Fase 4 — Curadoria e roteiro ✅
 - Escopo: `GeminiLLMProvider`, prompts, schemas, geração com novas tentativas, `run_scripting`.
 - TDD: sim
 - Critérios de aceite:
   - [x] roteiro real (teste `live`) com as seções esperadas e fontes citadas
   - [x] resposta inválida dispara nova tentativa e, depois do limite, deixa `failed` em `scripting`
-  - [ ] aceite do dono: revisar as decisões 20 a 25 e um roteiro real em `data/live/script.txt`
+  - [x] aceite do dono: revisar as decisões 20 a 25 e um roteiro real em `data/live/script.txt`
 - Depende de: Fase 3
 
 ### Fase 5 — Geração de áudio ✅
@@ -441,12 +441,12 @@ P1 a P4 são propostas do agente que escreveu esta spec, ainda sem aval do dono.
 | 17 | Coleta guarda `updated` quando falta `published` (Atom) | Feeds Atom sem `published` | Descartar o item | `news/rss.py` | agente |
 | 18 | Gemini: novas tentativas em 429/5xx/timeout com espera dobrando; falha imediata em 4xx | Taxa alta de 503 nos spikes | Sem nova tentativa | `content/gemini.py` | agente |
 | 19 | `LLM_FALLBACK_MODEL` vazio por padrão | `gemini-3.6-flash` é apelido do 3.5, não serve de reserva | Usar o 3.6 | `config.py` | agente |
-| 20 | O roteiro cita pautas (`story_numbers`), não notícias | As fontes de cada seção são as notícias das pautas | Citar ids de notícia | `content/schemas.py` | agente (aguarda aceite) |
-| 21 | Categorias fixas em `Category` (10 valores) | O `enum` impede o modelo de inventar | Texto livre | `content/schemas.py` | agente (aguarda aceite) |
-| 22 | Vida pessoal só quando afeta empresa, produto ou mercado | Regra editorial pedida pelo dono | — | `content/prompts.py` | agente (aguarda aceite) |
-| 23 | 6 a 10 pautas, com 1 ou 2 técnicas e 1 ou 2 de cultura tech | Público da área, sem ficar maçante | — | `content/prompts.py` | agente (aguarda aceite) |
-| 24 | Alvo de 1.800 a 2.100 palavras no prompt; validação aceita 1.500 a 2.250 | Margem para o modelo errar sem nova chamada | Mesma faixa nos dois | `content/` | agente (aguarda aceite) |
-| 25 | `run_scripting` faz a transição de estado; o pipeline só faz commit | Etapa autocontida; padrão das próximas etapas | Transição no pipeline | `content/stage.py` | agente (aguarda aceite) |
+| 20 | O roteiro cita pautas (`story_numbers`), não notícias | As fontes de cada seção são as notícias das pautas | Citar ids de notícia | `content/schemas.py` | agente (aceito pelo dono) |
+| 21 | Categorias fixas em `Category` (10 valores) | O `enum` impede o modelo de inventar | Texto livre | `content/schemas.py` | agente (aceito pelo dono) |
+| 22 | Vida pessoal só quando afeta empresa, produto ou mercado | Regra editorial pedida pelo dono | — | `content/prompts.py` | agente (aceito pelo dono) |
+| 23 | 6 a 10 pautas, com 1 ou 2 técnicas e 1 ou 2 de cultura tech | Público da área, sem ficar maçante | — | `content/prompts.py` | agente (aceito pelo dono) |
+| 24 | Alvo de 1.800 a 2.100 palavras no prompt; validação aceita 1.500 a 2.250 | Margem para o modelo errar sem nova chamada | Mesma faixa nos dois | `content/` | agente (aceito pelo dono) |
+| 25 | `run_scripting` faz a transição de estado; o pipeline só faz commit | Etapa autocontida; padrão das próximas etapas | Transição no pipeline | `content/stage.py` | agente (aceito pelo dono) |
 | 26 | Desenvolvimento pelo fluxo `/planejar` + `/executar` com esta spec única; TASKS.md arquivado | Automatizar a execução do plano | Manter TASKS.md como backlog | `docs/`, `.claude/CLAUDE.md` | humano |
 | 27 | Agentes podem criar branch, commitar e fazer push; merge e PR com o dono | Automação das fases sem parar para o git | Git só com o dono | `.claude/CLAUDE.md` | humano |
 | 28 | `AudioOptions` como dataclass em `audio/stage.py` com `from_settings()` | Contrato não definia o tipo; mantém a etapa testável sem `Settings` | Passar `Settings` direto | `audio/stage.py` | agente (escritor-de-testes) |
