@@ -13,8 +13,8 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 2 | Modelo de dados | ✅ concluída | `fase-2-modelo-de-dados` (PR #2) | — |
 | 3 | Pesquisa de notícias | ✅ concluída | `fase-3-pesquisa-de-noticias` (PR #3) | — |
 | 4 | Curadoria e roteiro | 🟡 implementada, aguardando aceite | `fase-4-curadoria-e-roteiro` | aceite do dono (decisões 20 a 25) |
-| 5 | Geração de áudio | ⬜ pronta para executar | — | — |
-| 6 | Pipeline e agendamento | ⛔ bloqueada | — | D5, D9, P2 |
+| 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` | — |
+| 6 | Pipeline e agendamento | ⛔ bloqueada | — | D5, D9, P2 (pendências herdadas da Fase 5 no contrato) |
 | 7 | Distribuição | ⛔ bloqueada | — | D3, P3 |
 | 8 | Interface web | ⛔ bloqueada | — | D4, P4 |
 | 9 | Deploy (extra) | ⛔ bloqueada | — | D7; exige ações manuais do dono |
@@ -102,7 +102,9 @@ def speech_paragraphs(script: Script) -> list[str]
 def split_text(paragraphs: list[str], max_chars: int) -> list[str]
     # partes de até max_chars; quebra entre parágrafos, depois entre frases (. ! ? …);
     # frase maior que max_chars é quebrada no último espaço antes do limite;
-    # nenhuma parte vazia; " ".join(partes) == " ".join(paragraphs) com espaços normalizados
+    # nenhuma parte vazia; " ".join(partes) == " ".join(paragraphs) com espaços normalizados.
+    # Exceção (Fase 5, decisão 32): palavra maior que max_chars é cortada em pedaços; aí o
+    # invariante vale ignorando espaços (a junção insere um espaço no corte)
 
 # audio/edge.py
 class EdgeTTSProvider(TTSProvider):
@@ -211,6 +213,12 @@ def run_episode(session_factory, episode_id: int, deps: PipelineDeps) -> Episode
     # para cada etapa a partir do status atual: commit antes, roda run_<etapa>, commit depois;
     # para na primeira falha. Episódio já em execução → EpisodeBusyError (P2)
 def build_pipeline_deps(settings: Settings) -> PipelineDeps
+
+# Pendências herdadas da Fase 5 (revisão, R4 e R8):
+# - rede de segurança no pipeline: exceção inesperada numa etapa → state.fail(episode, erro)
+#   e commit, para o episódio nunca ficar preso num status de etapa;
+# - episode_id nos logs dos provedores (ex.: ContextVar + filtro de logging), sem mudar
+#   a interface TTSProvider
 
 # cli.py  (entrada `techcast` em [project.scripts])
 #   uv run techcast episode run [--manual]       cria e roda o episódio
@@ -328,20 +336,20 @@ Sem login, qualquer `/admin*` (exceto o login) → `303` para `/admin/login`.
   - [ ] aceite do dono: revisar as decisões 20 a 25 e um roteiro real em `data/live/script.txt`
 - Depende de: Fase 3
 
-### Fase 5 — Geração de áudio
+### Fase 5 — Geração de áudio ✅
 - Escopo: texto falado a partir do roteiro, divisão em partes (RF16), `EdgeTTSProvider` com novas tentativas, `FallbackTTSProvider` genérico, montagem com ffmpeg, `LocalAudioStorage` (RF17), `run_synthesis` (RF15), factory e variáveis de ambiente. Implementação do Piper fica fora (D10).
 - Arquivos/módulos prováveis: `audio/text.py`, `audio/edge.py`, `audio/fallback.py`, `audio/assemble.py`, `audio/storage.py`, `audio/factory.py`, `audio/stage.py`, `config.py`, `.env.example`, `tests/test_audio_*.py`, `README.md` (instalar ffmpeg).
 - TDD: sim
 - Critérios de aceite:
-  - [ ] `split_text`: nenhuma parte acima de `max_chars`, nenhuma vazia, ordem e texto preservados, frase só é quebrada se for maior que o limite
-  - [ ] `speech_paragraphs` lê as seções na ordem e não lê os títulos
-  - [ ] `EdgeTTSProvider` testado com `communicate_factory` falso: sucesso, nova tentativa após erro e `TTSError` depois do limite (sem rede nos testes)
-  - [ ] `FallbackTTSProvider` usa o reserva quando o primário levanta `TTSError` e registra WARNING
-  - [ ] `assemble_mp3` gera MP3 mono com o bitrate e a taxa configurados (conferido com `ffprobe`); ffmpeg ausente → `AudioAssemblyError`. Testes que precisam do ffmpeg são pulados com motivo claro se ele não estiver instalado
-  - [ ] `LocalAudioStorage`: save/load/exists, sobrescrita, `FileNotFoundError`, recusa de path traversal
-  - [ ] `run_synthesis` com TTS falso: sucesso grava o arquivo, preenche `audio_path` e avança para `distributing`; falha deixa `failed` em `synthesizing` sem `audio_path` nem arquivo; status errado levanta `InvalidTransitionError`
-  - [ ] teste `live` (`uv run pytest -m live tests/test_audio_live.py -s`): o roteiro gravado em `tests/fixtures/llm/` vira um MP3 único de 12 a 15 min e com menos de 10 MB
-  - [ ] licença do `edge-tts` registrada no relatório; `ruff` limpo; suíte completa passando
+  - [x] `split_text`: nenhuma parte acima de `max_chars`, nenhuma vazia, ordem e texto preservados, frase só é quebrada se for maior que o limite
+  - [x] `speech_paragraphs` lê as seções na ordem e não lê os títulos
+  - [x] `EdgeTTSProvider` testado com `communicate_factory` falso: sucesso, nova tentativa após erro e `TTSError` depois do limite (sem rede nos testes)
+  - [x] `FallbackTTSProvider` usa o reserva quando o primário levanta `TTSError` e registra WARNING
+  - [x] `assemble_mp3` gera MP3 mono com o bitrate e a taxa configurados (conferido com `ffprobe`); ffmpeg ausente → `AudioAssemblyError`. Testes que precisam do ffmpeg são pulados com motivo claro se ele não estiver instalado
+  - [x] `LocalAudioStorage`: save/load/exists, sobrescrita, `FileNotFoundError`, recusa de path traversal
+  - [x] `run_synthesis` com TTS falso: sucesso grava o arquivo, preenche `audio_path` e avança para `distributing`; falha deixa `failed` em `synthesizing` sem `audio_path` nem arquivo; status errado levanta `InvalidTransitionError`
+  - [x] teste `live` (`uv run pytest -m live tests/test_audio_live.py -s`): o roteiro gravado em `tests/fixtures/llm/` vira um MP3 único de 12 a 15 min e com menos de 10 MB
+  - [x] licença do `edge-tts` registrada no relatório; `ruff` limpo; suíte completa passando
 - Depende de: Fase 4
 
 ### Fase 6 — Pipeline e agendamento
@@ -441,3 +449,11 @@ P1 a P4 são propostas do agente que escreveu esta spec, ainda sem aval do dono.
 | 25 | `run_scripting` faz a transição de estado; o pipeline só faz commit | Etapa autocontida; padrão das próximas etapas | Transição no pipeline | `content/stage.py` | agente (aguarda aceite) |
 | 26 | Desenvolvimento pelo fluxo `/planejar` + `/executar` com esta spec única; TASKS.md arquivado | Automatizar a execução do plano | Manter TASKS.md como backlog | `docs/`, `.claude/CLAUDE.md` | humano |
 | 27 | Agentes podem criar branch, commitar e fazer push; merge e PR com o dono | Automação das fases sem parar para o git | Git só com o dono | `.claude/CLAUDE.md` | humano |
+| 28 | `AudioOptions` como dataclass em `audio/stage.py` com `from_settings()` | Contrato não definia o tipo; mantém a etapa testável sem `Settings` | Passar `Settings` direto | `audio/stage.py` | agente (escritor-de-testes) |
+| 29 | `FallbackTTSProvider` exige o mesmo `file_extension` nos dois provedores (`ValueError` no `__init__`) | Formatos misturados fazem o ffmpeg descartar partes em silêncio (achado da revisão, B2) | Converter na montagem | `audio/fallback.py` | agente (implementador) |
+| 30 | `assemble_mp3` reencoda tudo (concat + mono, `-ar`, `-b:a`) e transforma qualquer `OSError` em `AudioAssemblyError` | Formato garantido mesmo com partes heterogêneas; episódio nunca preso em `synthesizing` | `-c copy` | `audio/assemble.py` | agente (implementador) |
+| 31 | `LocalAudioStorage`: key validada por regex (`[A-Za-z0-9][A-Za-z0-9._-]*`, sem `..`) e gravação atômica (`.tmp` + rename) | Sem path traversal (a rota `/audio/{key}` da Fase 7 vai usar `load`); sem MP3 pela metade | Só checar `/` e `..` | `audio/storage.py` | agente (implementador) |
+| 32 | Palavra maior que `max_chars` é cortada em pedaços; invariante de junção vale ignorando espaços | Nenhuma parte acima do limite é o que importa para o TTS | Levantar erro | `audio/text.py` | agente (implementador) |
+| 33 | Laço de eventos já ativo no `EdgeTTSProvider` → `TTSError` imediato, sem novas tentativas | Erro de uso, não falha transitória (ADR 0005: pipeline roda em thread) | Novas tentativas | `audio/edge.py` | agente (implementador) |
+| 34 | `Settings` valida soft < hard, bitrate entre 64 e 96, sample rate 24000 ou 44100 | Configuração errada falha na inicialização, não no meio do episódio | Sem validação | `config.py` | agente (implementador) |
+| 35 | `episode_id` nos logs dos provedores de TTS e rede de segurança para exceções inesperadas adiados para a Fase 6 | Exigem contexto do pipeline; o erro da etapa já registra o `episode_id` | Mudar a interface `TTSProvider` | `episodes/pipeline.py` (Fase 6) | agente (revisor/implementador) |

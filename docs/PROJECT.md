@@ -52,9 +52,9 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Áudio
 | Requisito | Status |
 |---|---|
-| RF15. Converter o roteiro em MP3 em pt-BR, com voz natural | ❌ |
-| RF16. Dividir o texto em partes dentro do limite do provedor e juntar o áudio final | ❌ |
-| RF17. Armazenar o MP3 num local acessível para a distribuição | ❌ |
+| RF15. Converter o roteiro em MP3 em pt-BR, com voz natural | ✅ `audio/edge.py`, `audio/stage.py` (edge-tts, voz Thalita) |
+| RF16. Dividir o texto em partes dentro do limite do provedor e juntar o áudio final | ✅ `audio/text.py`, `audio/assemble.py` (ffmpeg) |
+| RF17. Armazenar o MP3 num local acessível para a distribuição | ✅ `LocalAudioStorage` em `AUDIO_DIR` |
 
 ### Episódios e agendamento
 | Requisito | Status |
