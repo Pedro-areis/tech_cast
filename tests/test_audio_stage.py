@@ -116,7 +116,7 @@ def test_success_saves_audio_sets_path_and_advances(session, assembler):
     assert loaded.status is EpisodeStatus.DISTRIBUTING
     assert loaded.audio_path
     assert storage.files == {"techcast-2026-W48.mp3": b"MP3-FINAL"}
-    assert "techcast-2026-W48.mp3" in loaded.audio_path
+    assert loaded.audio_path == "techcast-2026-W48.mp3"
     assert loaded.failed_stage is None and loaded.error_message is None
 
 
