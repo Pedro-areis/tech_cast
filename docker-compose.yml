@@ -1,0 +1,60 @@
+# Sobe o TechCast (app) e o Caddy (HTTPS). Uso: veja docs/DEPLOY.md.
+# Variáveis lidas do .env na pasta do projeto: TECHCAST_DOMAIN (Caddy), APP_UID/APP_GID
+# (dono da pasta ./data) e todas as da aplicação (env_file).
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    image: techcast:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Valem mais que o .env: caminhos do container e cookie só por HTTPS.
+      DATABASE_URL: sqlite:////app/data/techcast.db
+      AUDIO_DIR: /app/data/audio
+      LOCKS_DIR: /app/data/locks
+      SESSION_HTTPS_ONLY: "true"
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Sem "ports": só o Caddy (rede interna do compose) fala com o app.
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 40s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TECHCAST_DOMAIN: ${TECHCAST_DOMAIN:?defina TECHCAST_DOMAIN no .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # certificados: perder isso força nova emissão (limite de taxa)
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

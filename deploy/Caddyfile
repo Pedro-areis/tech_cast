@@ -1,0 +1,8 @@
+# Caddy: termina o HTTPS (certificado Let's Encrypt emitido e renovado sozinho) e repassa
+# para o app. O domínio vem da variável TECHCAST_DOMAIN (ex.: meupodcast.duckdns.org).
+# reverse_proxy mantém o cabeçalho Host original por padrão: o CSRF do admin compara o
+# Origin do navegador com o Host (decisão 66), então NÃO adicione `header_up Host ...`.
+{$TECHCAST_DOMAIN} {
+	encode gzip
+	reverse_proxy app:8000
+}
