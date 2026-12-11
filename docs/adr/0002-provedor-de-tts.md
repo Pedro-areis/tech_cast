@@ -1,6 +1,6 @@
 # 0002. Provedor de TTS: edge-tts (voz Thalita) com Piper de fallback
 
-- **Status:** Aceito
+- **Status:** Aceito; o Piper de fallback foi adiado para depois do MVP em 2026-12-10 (spec 001, decisão 40)
 - **Data:** 2026-11-17
 - **Decisão pendente resolvida:** D2
 
@@ -38,3 +38,7 @@ A Fase 1 gerou o mesmo trecho de 1 minuto em 3 vozes do edge-tts e 3 do Piper (`
 - **Negativas:** o edge-tts é um cliente **não oficial** do serviço do Microsoft Edge. Pode ser bloqueado ou mudar sem aviso, e os termos de uso são incertos. O tempo varia muito (12 a 38 s por minuto de áudio), então um episódio pode levar de 3 a 9 min.
 - **A medir na Fase 5:** limite de texto por chamada e estabilidade em ~14 min de áudio.
 - **Revisão:** se o edge-tts for bloqueado, o Piper assume ou o dono decide sobre o cartão (D7) para usar o Chirp 3 HD.
+
+## Atualização (2026-12-10)
+
+O dono decidiu deixar o Piper fora do MVP (D10, decisão 40 da spec 001). O `FallbackTTSProvider` da Fase 5 fica pronto, mas sem reserva configurada. Se o edge-tts falhar depois das tentativas, o episódio fica `failed` em `synthesizing` e o admin reprocessa. O cartão no Google Cloud continua descartado (ADR 0010), então o Chirp 3 HD também segue fora.
