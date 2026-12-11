@@ -30,6 +30,10 @@ class AudioStorage(ABC):
     @abstractmethod
     def exists(self, key: str) -> bool: ...
 
+    @abstractmethod
+    def size(self, key: str) -> int:
+        """Tamanho do áudio em bytes. Levanta `FileNotFoundError` se `key` não existir."""
+
 
 def audio_key(episode: Episode) -> str:
     """Nome do arquivo do episódio: único por episódio (o Spotify exige) e estável, para
@@ -53,6 +57,11 @@ class LocalAudioStorage(AudioStorage):
             raise ValueError(f"key de áudio inválida: {key!r}")
         return self.base_dir / key
 
+    def path(self, key: str) -> Path:
+        """Caminho do arquivo (mesma validação da key). Só existe no storage local: o feed
+        o usa para servir o MP3 com suporte a `Range`."""
+        return self._path(key)
+
     def save(self, key: str, data: bytes) -> str:
         path = self._path(key)
         # Grava num arquivo temporário e renomeia: quem lê nunca vê um MP3 pela metade.
@@ -70,3 +79,6 @@ class LocalAudioStorage(AudioStorage):
 
     def exists(self, key: str) -> bool:
         return self._path(key).is_file()
+
+    def size(self, key: str) -> int:
+        return self._path(key).stat().st_size
