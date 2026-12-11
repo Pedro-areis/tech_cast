@@ -50,7 +50,7 @@ def run_distribution(
         title=Script.model_validate(episode.script).title,
         audio=audio,
         audio_filename=episode.audio_path,
-        sources=_sources(episode),
+        sources=episode_sources(episode),
     )
     by_channel = {distributor.channel: distributor for distributor in distributors}
     existing = {d.user_id: d for d in episode.deliveries}
@@ -120,7 +120,7 @@ def _active_users(session: Session) -> list[User]:
     )
 
 
-def _sources(episode: Episode) -> list[SourceRef]:
+def episode_sources(episode: Episode) -> list[SourceRef]:
     """Notícias usadas nas pautas (as que sobraram na pesquisa não são citadas)."""
     used = [link for link in episode.news_links if link.story_id is not None]
     used.sort(key=lambda link: (link.story.position, as_utc(link.news_item.published_at)))
