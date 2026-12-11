@@ -83,7 +83,7 @@ class InMemoryAudioStorage(AudioStorage):
 
     def save(self, key: str, data: bytes) -> str:
         self.files[key] = data
-        return f"memory://{key}"
+        return key  # decisão 48: devolve a key
 
     def load(self, key: str) -> bytes:
         try:
@@ -93,6 +93,9 @@ class InMemoryAudioStorage(AudioStorage):
 
     def exists(self, key: str) -> bool:
         return key in self.files
+
+    def size(self, key: str) -> int:
+        return len(self.load(key))
 
 
 class FakeDistributor(Distributor):
