@@ -7,10 +7,10 @@
 - **Especulação se mistura com fato.** Rumores e anúncios confirmados chegam com o mesmo peso, sem indicação da fonte.
 
 ## O que o TechCast resolve
-- Coleta automaticamente, uma vez por semana, as notícias publicadas no período em fontes confiáveis.
+- Coleta automaticamente, todo dia, as notícias publicadas em fontes confiáveis e monta, uma vez por semana, o episódio com as notícias do período.
 - Usa um LLM para remover duplicatas, escolher o que é relevante e agrupar por categoria.
 - Gera um roteiro de 10 a 15 minutos, com introdução, contexto, transições, encerramento e menção às fontes, distinguindo rumor de fato confirmado.
-- Converte o roteiro em MP3 e entrega o episódio por um canal (Telegram e/ou feed RSS para o Spotify).
+- Converte o roteiro em MP3 e entrega o episódio pelo Telegram e por um feed RSS de podcast, que o Spotify lê.
 - Guarda roteiro, fontes e status de cada episódio para consulta.
 
 O que ele deliberadamente **não** faz: não personaliza o episódio por usuário, não é um player de streaming, não usa IA para nada além de curadoria e roteiro, e não preenche o episódio com notícias fracas só para atingir a duração.
@@ -96,8 +96,8 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ## Definições do domínio
 | Termo | Definição | Situação |
 |---|---|---|
-| Período do episódio | Intervalo `[início, fim)` de datas de publicação consideradas. Para o agendado: os 7 dias anteriores ao horário da execução, em `America/Sao_Paulo` | Proposta |
-| Chave do episódio | Semana ISO do fim do período (ex.: `2026-W45`) para episódios agendados. Episódios manuais não têm chave e não bloqueiam o agendado | Proposta |
+| Período do episódio | Intervalo `[início, fim)` de datas de publicação consideradas. Para o agendado: os 7 dias anteriores ao horário da execução (segunda, 6h), em `America/Sao_Paulo` | Aprovada (spec 001, decisão 36) |
+| Chave do episódio | Semana ISO do fim do período (ex.: `2026-W45`) para episódios agendados. Episódios manuais não têm chave e não bloqueiam o agendado | Aprovada (spec 001, decisão 36) |
 | Notícia (news item) | Um item coletado de uma fonte, com URL canônica única | Proposta |
 | URL canônica | URL sem parâmetros de rastreamento (`utm_*`, `ref`, fragmento), em minúsculas no host | Proposta |
 | Duplicata | Mesma URL canônica, ou mesmo fato reportado por veículos diferentes (decidido na curadoria pelo LLM, que agrupa os itens numa única pauta) | Proposta |

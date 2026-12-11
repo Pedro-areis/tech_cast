@@ -14,10 +14,10 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 3 | Pesquisa de notícias | ✅ concluída | `fase-3-pesquisa-de-noticias` (PR #3) | — |
 | 4 | Curadoria e roteiro | ✅ concluída | `fase-4-curadoria-e-roteiro` (PR #4) | — |
 | 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
-| 6 | Pipeline e agendamento | ⛔ bloqueada | — | D5, D9, P2 (pendências herdadas da Fase 5 no contrato) |
-| 7 | Distribuição | ⛔ bloqueada | — | D3, P3 |
-| 8 | Interface web | ⛔ bloqueada | — | D4, P4 |
-| 9 | Deploy (extra) | ⛔ bloqueada | — | D7; exige ações manuais do dono |
+| 6 | Pipeline e agendamento | ⬜ pronta | — | — (inclui as pendências herdadas da Fase 5) |
+| 7 | Distribuição | ⬜ pronta | — | depende da Fase 6 |
+| 8 | Interface web | ⬜ pronta | — | depende das Fases 6 e 7 |
+| 9 | Deploy (extra) | ⬜ pronta | — | depende das Fases 7 e 8; exige ações manuais do dono (cadastro na Oracle, DNS, Spotify) |
 
 Status: ✅ concluída · 🟡 implementada, aguardando aceite · 🔄 em execução · ⬜ pronta · ⛔ bloqueada por decisão em aberto
 
@@ -27,7 +27,7 @@ Fases 0 a 4 foram feitas antes do fluxo `/planejar` + `/executar`; o histórico 
 
 Gerar, toda semana e sem ação manual, um podcast de 10 a 15 minutos em português brasileiro com as principais notícias de tecnologia: coletar notícias de feeds RSS, usar um LLM para curadoria e roteiro, converter em áudio com TTS e distribuir o episódio aos usuários cadastrados. Custo recorrente zero. Detalhes do problema, público e requisitos em [PROJECT.md](../PROJECT.md).
 
-O MVP está pronto quando: o episódio da semana é gerado no horário agendado, chega aos usuários pelo canal escolhido (D3), aparece no histórico da web, e uma falha em qualquer etapa pode ser reprocessada pelo admin sem refazer as etapas anteriores.
+O MVP está pronto quando: o episódio da semana é gerado no horário agendado, chega aos usuários pelo Telegram e fica no feed RSS do podcast (D3), aparece no histórico da web, e uma falha em qualquer etapa pode ser reprocessada pelo admin sem refazer as etapas anteriores.
 
 ## Fora de escopo
 
@@ -36,6 +36,7 @@ O MVP está pronto quando: o episódio da semana é gerado no horário agendado,
 - IA fora das etapas de curadoria e roteiro (ex.: resumo automático na web, chatbot).
 - Celery, Redis, filas ou microsserviços (monólito com APScheduler).
 - Canais além do Telegram e do feed RSS de podcast (o `Distributor` permite acrescentar depois).
+- Piper como TTS de reserva (decisão 40) e limpeza de notícias antigas em `news_items`: demandas futuras.
 - Edição manual do roteiro antes do áudio.
 
 ## Stack e dependências
@@ -50,9 +51,11 @@ Novas, por fase (cada uma com licença conferida e registrada no relatório da f
 |---|---|---|---|
 | 5 | `edge-tts` | pacote Python | aprovada (ADR 0002); conferir licença |
 | 5 | `ffmpeg` | binário do sistema | aprovado (ADR 0002); fora do `pyproject`, documentado no README |
-| 5 | `piper-tts` + voz pt-BR | pacote + modelo | **D10 em aberto** |
-| 6 | `apscheduler` (3.x) | pacote Python | aprovado na stack |
-| 8 | `jinja2`, `python-multipart`, `itsdangerous` (sessão do Starlette) | pacotes Python | jinja2 aprovado; os outros dois são **P4** |
+| — | `piper-tts` + voz pt-BR | pacote + modelo | fora do MVP (decisão 40); entra como demanda futura |
+| 6 | `apscheduler` (3.x) | pacote Python | aprovado na stack; ainda não está no `pyproject.toml` |
+| 7 | — | — | feed RSS montado com `xml.etree.ElementTree` (biblioteca padrão); Telegram com `httpx`, já em uso |
+| 8 | `jinja2`, `python-multipart`, `itsdangerous` (sessão do Starlette) | pacotes Python | aprovados (jinja2 na stack; os outros dois na decisão 44) |
+| 9 | Docker, Caddy (HTTPS) | imagens e binários fora do `pyproject` | aprovados com a hospedagem na Oracle (ADR 0010) |
 
 Nenhum serviço externo novo sem entrada no `FEASIBILITY.md` (regra 6 do `CLAUDE.md`).
 
@@ -61,11 +64,14 @@ Nenhum serviço externo novo sem entrada no `FEASIBILITY.md` (regra 6 do `CLAUDE
 Monólito modular (estrutura no `.claude/CLAUDE.md`). Fluxo de um episódio:
 
 ```
-scheduler / CLI / admin web
+scheduler (diário, 23h) ── news/collect.py: NewsSource.fetch → NewsItem (acumula a semana; ADR 0007)
+
+scheduler (segunda, 6h) / CLI / admin web
         │ cria Episode (period_key = semana ISO, UNIQUE)
         ▼
-episodes/pipeline.py ── grava status antes e depois de cada etapa (commit por etapa)
-   researching  → news/      NewsSource.fetch → NewsItem + EpisodeNewsItem
+episodes/pipeline.py ── trava de arquivo por episódio (ADR 0008);
+                        grava status antes e depois de cada etapa (commit por etapa)
+   researching  → news/      última coleta + NewsItem do período → pré-filtro → EpisodeNewsItem
    scripting    → content/   run_scripting(episode, llm)            (Fase 4, pronto)
    synthesizing → audio/     run_synthesis(episode, tts, storage)   (Fase 5)
    distributing → distribution/ run_distribution(episode, distributors) (Fases 6 e 7)
@@ -77,6 +83,7 @@ Regras que valem para todas as fases:
 - Integrações externas só pelas interfaces (`NewsSource`, `LLMProvider`, `TTSProvider`, `AudioStorage`, `Distributor`). Cada provedor tem uma `factory` que escolhe a implementação por variável de ambiente.
 - Domínio não importa `web/`. A web chama funções de `episodes/`.
 - O pipeline é síncrono e roda em thread (APScheduler ou `BackgroundTasks`), nunca dentro de uma rota `async` (o edge-tts usa `asyncio.run()` por dentro; ADR 0005).
+- O servidor roda com **um processo só** (`uvicorn` sem `--workers`): o APScheduler vive no lifespan, e cada processo extra teria o seu agendador. O `UNIQUE` de `period_key` e a trava de arquivo (ADR 0008) impedem o estrago se isso acontecer por engano, mas o job rodaria duas vezes.
 
 ## Contratos
 
@@ -85,7 +92,7 @@ Regras que valem para todas as fases:
 - `NewsSource.fetch(start, end) -> list[CollectedNews]` (`news/sources.py`).
 - `LLMProvider` e `run_scripting(episode, llm, options=None) -> bool` (`content/`).
 - `TTSProvider` com `max_chars: int`, `file_extension: str` e `synthesize(text) -> bytes` (`audio/tts.py`).
-- `AudioStorage.save(key, data) -> str`, `load(key) -> bytes`, `exists(key) -> bool` (`audio/storage.py`).
+- `AudioStorage.save(key, data) -> str`, `load(key) -> bytes`, `exists(key) -> bool` (`audio/storage.py`). A Fase 7 acrescenta `size(key) -> int` (decisão 42).
 - `Distributor.deliver(EpisodeToSend, Recipient) -> None`, com `channel: UserChannel` (`distribution/base.py`).
 - Máquina de estados: `start`, `advance`, `fail(episode, error)`, `retry`, `InvalidTransitionError` (`episodes/state.py`).
 - Modelos: `Episode`, `Story`, `EpisodeNewsItem`, `Delivery`, `NewsItem`, `User` (schema nas migrations 0001 a 0002).
@@ -170,34 +177,98 @@ Variáveis novas (`config.py` e `.env.example`):
 
 ### Fase 6: pipeline e agendamento
 
+Decisões que moldam este contrato: D5 (segunda, 6h, `America/Sao_Paulo`), D9 (coleta diária às 23h e pré-filtro sem LLM; ADR 0007), P2 (trava de arquivo; ADR 0008).
+
 ```python
 # episodes/periods.py
 def scheduled_period(now: datetime, tz: str) -> tuple[datetime, datetime, str]
     # [início, fim) = 7 dias anteriores a `now` no fuso `tz`, devolvidos em UTC,
-    # e period_key = semana ISO de `fim` (ex.: "2026-W46")
+    # e period_key = semana ISO de `fim` no fuso `tz` (ex.: "2026-W46").
+    # Segunda 2026-11-16 06:00 em São Paulo → [2026-11-09 09:00Z, 2026-11-16 09:00Z), "2026-W47"
+    # `now` sem fuso (naive) → ValueError
 
 # episodes/service.py
-def create_scheduled_episode(session, now: datetime) -> Episode | None
-    # cria com period_key; IntegrityError do UNIQUE → rollback e None (RF22)
-def create_manual_episode(session, now: datetime, days: int = 7) -> Episode   # period_key NULL
-def retry_episode(session, episode_id: int) -> Episode   # state.retry; InvalidTransitionError se não falhou
+def create_scheduled_episode(session, now: datetime, tz: str) -> Episode | None
+    # cria com period_key; IntegrityError do UNIQUE → rollback e None (RF22); faz commit
+def create_manual_episode(session, now: datetime, days: int = 7) -> Episode
+    # period_key NULL; período = `days` dias anteriores a `now`; faz commit
+def retry_episode(session, episode_id: int) -> Episode
+    # state.retry e commit; InvalidTransitionError se não está `failed`;
+    # EpisodeNotFoundError se o id não existe
+
+# news/collect.py  (coleta diária, ADR 0007)
+@dataclass(frozen=True)
+class CollectResult:
+    fetched: int   # itens devolvidos pela fonte
+    new: int       # linhas novas em news_items
+def collect_news(session, source: NewsSource, start: datetime, end: datetime) -> CollectResult
+    # grava cada CollectedNews como NewsItem; URL canônica já existente → não duplica nem
+    # sobrescreve (a primeira coleta vence); faz flush, não faz commit
+def run_collection_job(session_factory, source: NewsSource, now: datetime, days: int = 7) -> CollectResult
+    # job diário: coleta [now - days, now), commit; exceção da fonte → ERROR no log, sem propagar
+    # (o agendador não pode morrer por causa de uma coleta)
+
+# news/prefilter.py  (pré-filtro sem LLM, ADR 0007)
+def select_candidates(items: list[NewsItem], max_items: int) -> list[NewsItem]
+    # devolve no máximo max_items, de forma determinística (mesma entrada → mesma saída);
+    # len(items) <= max_items → devolve todos.
+    # 1. cobertura de cada notícia = nº de OUTROS veículos com título parecido
+    #    (Jaccard das palavras normalizadas com 4+ letras >= NEWS_COVERAGE_THRESHOLD, padrão 0,5);
+    # 2. cota por veículo = max_items // nº de veículos; sobra de veículos com menos itens que a
+    #    cota é redistribuída aos demais, até completar max_items;
+    # 3. dentro de cada veículo: cobertura (desc), depois publicação (desc), depois id (asc).
+    # Deve rodar em menos de 5 s com 3.000 itens (sem LLM, sem rede).
 
 # news/stage.py
 STAGE = "researching"
-def run_research(episode: Episode, source: NewsSource) -> bool
-    # (forma depende de D9) grava NewsItem por URL canônica (reaproveita a linha existente)
-    # e cria EpisodeNewsItem (story_id NULL); zero notícias → fail
+@dataclass(frozen=True)
+class ResearchOptions:
+    max_items: int = 450              # NEWS_MAX_ITEMS
+    coverage_threshold: float = 0.5   # NEWS_COVERAGE_THRESHOLD
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "ResearchOptions": ...
+def run_research(episode: Episode, source: NewsSource, options: ResearchOptions | None = None) -> bool
+    # pré: status == researching (senão InvalidTransitionError, sem chamar a fonte)
+    # 1. última coleta: collect_news(período do episódio); exceção da fonte → WARNING e segue
+    #    com o que já está no banco (a coleta diária já acumulou a semana)
+    # 2. NewsItem com published_at em [period_start, period_end) → select_candidates
+    # 3. remove os EpisodeNewsItem anteriores do episódio (reprocessamento) e cria um por
+    #    candidato, com story_id NULL
+    # zero candidatos → state.fail("nenhuma notícia no período"), nenhum vínculo criado, False
+    # sucesso → advance → scripting, True. Log INFO com fetched, new, in_period, selected.
 
 # distribution/stage.py
 STAGE = "distributing"
 def run_distribution(episode: Episode, distributors: list[Distributor],
                      storage: AudioStorage) -> bool
+    # pré: status == distributing e audio_path preenchido
+    # monta um EpisodeToSend: title = Script.title, audio = storage.load(audio_path),
+    #   audio_filename = audio_path, sources = notícias ligadas a pautas (story_id não NULL)
     # destinatários: User com is_paused=False e channel_address preenchido, com
-    # distributor do canal dele; uma Delivery por (episódio, usuário) (UNIQUE);
-    # reaproveita a Delivery existente e só reenvia as que não estão `sent` (RF24);
-    # falha individual → Delivery failed com erro, segue para o próximo;
+    #   distributor do canal dele (usuário de canal sem distributor → ignorado com WARNING);
+    # uma Delivery por (episódio, usuário) (UNIQUE); reaproveita a Delivery existente e só
+    #   reenvia as que não estão `sent` (RF24); attempted_at gravado em cada tentativa;
+    # falha individual (qualquer Exception do deliver) → Delivery failed com o erro
+    #   (sem chat ID nem token), segue para o próximo;
     # o episódio vai para `published` mesmo com entregas falhas (definição do PROJECT.md);
-    # zero destinatários → published, com INFO no log
+    # zero destinatários → published, com INFO no log;
+    # falha ao carregar o áudio (FileNotFoundError/OSError) → state.fail, False
+
+# episodes/locks.py  (P2, ADR 0008)
+class EpisodeBusyError(Exception): ...
+@contextmanager
+def episode_lock(locks_dir: Path, episode_id: int) -> Iterator[None]
+    # fcntl.flock(LOCK_EX | LOCK_NB) em <locks_dir>/episode-<id>.lock; cria a pasta se faltar;
+    # já travado (por outra thread ou outro processo) → EpisodeBusyError na hora, sem esperar;
+    # o arquivo fica no disco (apagá-lo abriria uma corrida); o SO solta a trava se o processo morrer
+
+# logging.py (acréscimo; pendência R4 da Fase 5)
+@contextmanager
+def log_context(**fields) -> Iterator[None]
+    # guarda os campos num ContextVar enquanto o bloco roda (aninhável: o interno soma aos
+    # de fora e restaura ao sair); um logging.Filter instalado em configure_logging copia
+    # esses campos para todo registro que ainda não os tem. Assim os logs do edge-tts e do
+    # FallbackTTSProvider saem com episode_id e stage sem mudar a interface TTSProvider.
 
 # episodes/pipeline.py
 @dataclass(frozen=True)
@@ -207,32 +278,68 @@ class PipelineDeps:
     tts: TTSProvider
     storage: AudioStorage
     distributors: list[Distributor]
+    research_options: ResearchOptions | None = None
+    generation_options: GenerationOptions | None = None   # o que run_scripting já aceita
+    audio_options: AudioOptions | None = None
 
-def run_episode(session_factory, episode_id: int, deps: PipelineDeps) -> EpisodeStatus
-    # pending → start; failed → não roda (use retry_episode antes); published → no-op
-    # para cada etapa a partir do status atual: commit antes, roda run_<etapa>, commit depois;
-    # para na primeira falha. Episódio já em execução → EpisodeBusyError (P2)
+def run_episode(session_factory, episode_id: int, deps: PipelineDeps, locks_dir: Path) -> EpisodeStatus
+    # dentro de episode_lock (já travado → EpisodeBusyError, nada muda no banco)
+    # pending → start e commit; failed → não roda, devolve FAILED (use retry_episode antes);
+    # published → no-op, devolve PUBLISHED; status de etapa (processo morto no meio) → roda a
+    #   partir dessa etapa;
+    # para cada etapa a partir do status atual, dentro de log_context(episode_id, stage):
+    #   commit antes, roda run_<etapa>, commit depois; para na primeira que devolver False.
+    # Rede de segurança (pendência R3/R8 da Fase 5): exceção inesperada numa etapa →
+    #   session.rollback(), recarrega o episódio, state.fail(episode, "erro inesperado:
+    #   <Tipo>: <mensagem>"[:500]), commit, log com traceback (logger.exception); devolve FAILED.
+    #   Nunca deixa o episódio preso num status de etapa. InvalidTransitionError também cai aqui.
+    # devolve o status final.
+
 def build_pipeline_deps(settings: Settings) -> PipelineDeps
+    # usa as factories de cada provedor; distributors vem de build_distributors(settings)
+    # (Fase 6: lista vazia; Fase 7 acrescenta o Telegram)
 
-# Pendências herdadas da Fase 5 (revisão, R4 e R8):
-# - rede de segurança no pipeline: exceção inesperada numa etapa → state.fail(episode, erro)
-#   e commit, para o episódio nunca ficar preso num status de etapa;
-# - episode_id nos logs dos provedores (ex.: ContextVar + filtro de logging), sem mudar
-#   a interface TTSProvider
-
-# cli.py  (entrada `techcast` em [project.scripts])
-#   uv run techcast episode run [--manual]       cria e roda o episódio
-#   uv run techcast episode retry <id>           reprocessa a partir da etapa que falhou
-#   uv run techcast news collect                 coleta avulsa (se D9 = coleta diária)
+# cli.py  (entrada `techcast = "techcast.cli:main"` em [project.scripts]; argparse da biblioteca padrão)
+#   uv run techcast episode run              cria o episódio agendado da semana atual e roda
+#                                            (já existe → avisa e roda o existente, se não estiver published)
+#   uv run techcast episode run --manual [--days N]   cria um episódio manual e roda
+#   uv run techcast episode retry <id>       retry_episode + run_episode
+#   uv run techcast news collect             coleta avulsa (o mesmo do job diário)
+# Saída: uma linha com o id e o status final. Código de saída: 0 se published, 1 se failed,
+# 2 se o episódio estava ocupado (EpisodeBusyError) ou não existe.
 
 # scheduler/jobs.py
-def build_scheduler(settings: Settings) -> BackgroundScheduler
-    # job semanal em SCHEDULE_DAY_OF_WEEK / SCHEDULE_HOUR / SCHEDULE_TIMEZONE (D5);
-    # job diário de coleta se D9 aprovar; iniciado e parado no lifespan do FastAPI
-    # (desligável com SCHEDULER_ENABLED=false para testes e dev)
+def build_scheduler(settings: Settings, session_factory, deps_factory) -> BackgroundScheduler
+    # BackgroundScheduler (APScheduler 3.x) com fuso SCHEDULE_TIMEZONE e dois jobs:
+    #  - "weekly_episode": CronTrigger(day_of_week=SCHEDULE_DAY_OF_WEEK, hour=SCHEDULE_HOUR,
+    #    minute=SCHEDULE_MINUTE) → create_scheduled_episode + run_episode;
+    #    misfire_grace_time=3600 e coalesce=True (servidor desligado no horário: roda ao voltar,
+    #    se for dentro de 1 h, e uma vez só)
+    #  - "daily_collect": CronTrigger(hour=NEWS_COLLECT_HOUR, minute=0) → run_collection_job,
+    #    só se NEWS_COLLECT_ENABLED
+    # max_instances=1 nos dois. Exceções dos jobs viram log ERROR, sem derrubar o agendador.
+    # web/app.py: o lifespan cria e inicia o agendador se SCHEDULER_ENABLED, e o desliga
+    # (shutdown(wait=False)) ao encerrar.
 ```
 
+Variáveis novas (`config.py` e `.env.example`):
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `SCHEDULER_ENABLED` | `true` | liga o APScheduler no lifespan; `false` em testes e na CLI |
+| `SCHEDULE_DAY_OF_WEEK` | `mon` | job semanal (D5) |
+| `SCHEDULE_HOUR` | `6` | job semanal (D5) |
+| `SCHEDULE_MINUTE` | `0` | job semanal |
+| `SCHEDULE_TIMEZONE` | `America/Sao_Paulo` | fuso dos jobs e do período |
+| `NEWS_COLLECT_ENABLED` | `true` | job diário de coleta (D9) |
+| `NEWS_COLLECT_HOUR` | `23` | hora da coleta diária, no `SCHEDULE_TIMEZONE` |
+| `NEWS_MAX_ITEMS` | `450` | limite do pré-filtro (~40 mil tokens na curadoria, como medido) |
+| `NEWS_COVERAGE_THRESHOLD` | `0.5` | similaridade de título para contar cobertura |
+| `LOCKS_DIR` | `./data/locks` | pasta das travas de episódio |
+
 ### Fase 7: distribuição
+
+Decisões: D3 (Telegram e feed RSS; o cadastro no Spotify só depois do deploy), P3 (vínculo por polling). ADR 0009.
 
 ```python
 # distribution/telegram.py
@@ -241,56 +348,105 @@ class TelegramDistributor(Distributor):
     def __init__(self, bot_token: SecretStr, transport: httpx.BaseTransport | None = None,
                  timeout: float = 60): ...
     # POST https://api.telegram.org/bot<token>/sendAudio (multipart: chat_id, audio, caption,
-    # title, performer="TechCast"); legenda ≤ 1024 caracteres: título + fontes "• Veículo: título",
-    # cortada com "… e mais N fontes"; token e chat_id nunca no log; erro HTTP → exceção
+    # title, performer="TechCast"); resposta "ok": false ou HTTP de erro → TelegramError com a
+    # `description` da API (403 = bot bloqueado pelo usuário); token e chat_id nunca no log nem
+    # na mensagem da exceção
 
 def build_caption(episode: EpisodeToSend, limit: int = 1024) -> str
+    # título + "Fontes:" + uma linha "• Veículo: título" por fonte; se passar do limite,
+    # corta nas linhas inteiras e termina com "… e mais N fontes"; nunca passa de `limit`
+
+# distribution/factory.py
+def build_distributors(settings: Settings) -> list[Distributor]
+    # TELEGRAM_BOT_TOKEN preenchido → [TelegramDistributor]; vazio → [] com WARNING
 
 # distribution/telegram_link.py
-def poll_link_updates(client, session) -> int
-    # getUpdates com offset; "/start <token>" → User.channel_address = chat_id,
-    # link_token = None; token desconhecido → responde mensagem de ajuda; devolve vínculos feitos
+class TelegramLinkPoller:
+    def __init__(self, bot_token: SecretStr, session_factory,
+                 transport: httpx.BaseTransport | None = None): ...
+    def poll(self) -> int
+        # getUpdates(offset=último update_id + 1, timeout=0); offset guardado em memória
+        # (na reinicialização o Telegram reentrega os updates não confirmados; o vínculo é
+        # idempotente). "/start <token>" com token de um User → channel_address = chat_id,
+        # link_token = None, responde "Pronto! ..." (sendMessage); token desconhecido ou
+        # "/start" sem token → responde a mensagem de ajuda, sem vincular.
+        # Devolve o número de vínculos feitos. Erro de rede → WARNING, devolve 0.
+# scheduler/jobs.py ganha o job "telegram_link" (IntervalTrigger de TELEGRAM_POLL_SECONDS, padrão 60),
+# só se TELEGRAM_BOT_TOKEN estiver preenchido.
 
-# web/feed.py  (só se D3 incluir Spotify)
-GET /feed.xml → application/rss+xml
-    # RSS 2.0 + namespace itunes: canal com title, description, language=pt-br, itunes:image,
-    # itunes:owner (PODCAST_OWNER_EMAIL), itunes:category=Technology, itunes:explicit=false;
-    # um <item> por episódio `published` com guid estável, pubDate, enclosure (URL pública,
-    # length em bytes, type audio/mpeg) e itunes:duration
-GET /audio/{key} → audio/mpeg (do AudioStorage; key inexistente → 404)
+# audio/storage.py (acréscimo ao contrato existente, aprovado na decisão 42)
+class AudioStorage(ABC):
+    def size(self, key: str) -> int   # bytes; FileNotFoundError se não existe
+class LocalAudioStorage(AudioStorage):
+    def path(self, key: str) -> Path  # caminho validado (mesma regra de key); só no storage local
+
+# web/feed.py  (APIRouter incluído em web/app.py)
+GET /feed.xml → application/rss+xml; charset=utf-8
+    # RSS 2.0 + namespace itunes, montado com xml.etree.ElementTree. Canal: title, link
+    # (PUBLIC_BASE_URL), description, language=pt-br, itunes:author, itunes:image
+    # (PODCAST_IMAGE_URL), itunes:owner (PODCAST_OWNER_NAME, PODCAST_OWNER_EMAIL),
+    # itunes:category text="Technology", itunes:explicit=false, itunes:type=episodic.
+    # Um <item> por episódio `published` (mais recente primeiro): title (Script.title),
+    # description (as fontes em texto), guid isPermaLink="false" = "techcast-episode-<id>",
+    # pubDate em RFC 2822 (updated_at da publicação), enclosure (url = PUBLIC_BASE_URL +
+    # "/audio/" + key, length = storage.size, type audio/mpeg) e itunes:duration em segundos,
+    # estimado por size * 8 / (AUDIO_BITRATE_KBPS * 1000) (MP3 com bitrate constante).
+    # PUBLIC_BASE_URL vazio → 503 com mensagem clara.
+GET /audio/{key} → audio/mpeg via FileResponse(storage.path(key)) (aceita Range, que os
+    apps de podcast usam); key inválida ou inexistente → 404 (nunca 500)
 ```
 
-Variáveis: `TELEGRAM_BOT_TOKEN` (SecretStr), `TELEGRAM_BOT_USERNAME`, `PUBLIC_BASE_URL`, `PODCAST_TITLE`, `PODCAST_DESCRIPTION`, `PODCAST_IMAGE_URL`, `PODCAST_OWNER_NAME`, `PODCAST_OWNER_EMAIL`.
+Variáveis: `TELEGRAM_BOT_TOKEN` (SecretStr, vazio = Telegram desligado), `TELEGRAM_BOT_USERNAME`, `TELEGRAM_POLL_SECONDS` (`60`), `PUBLIC_BASE_URL`, `PODCAST_TITLE` (`TechCast`), `PODCAST_DESCRIPTION`, `PODCAST_IMAGE_URL`, `PODCAST_OWNER_NAME`, `PODCAST_OWNER_EMAIL` (público no feed: usar um e-mail dedicado ao podcast; ver `FEASIBILITY.md`).
 
 ### Fase 8: interface web
+
+Decisões: D4 (só o admin pede episódio manual), P4 (`python-multipart` e `itsdangerous` aprovados).
 
 | Método e rota | Acesso | Resposta |
 |---|---|---|
 | `GET /` | público | página de cadastro |
-| `POST /signup` | público | HTMX: fragmento com o link `t.me/<bot>?start=<token>` ou erros de validação (422) |
-| `GET /episodios` | público | histórico de episódios `published` com `<audio>`; sem dados pessoais |
-| `GET /admin/login` · `POST /admin/login` · `POST /admin/logout` | público | senha de `ADMIN_PASSWORD`, comparada com `secrets.compare_digest`; cookie de sessão assinado com `SESSION_SECRET` |
-| `GET /admin` | admin | lista de episódios com status, etapa e erro |
-| `GET /admin/episodios/{id}` | admin | roteiro, pautas e fontes (URL, veículo, data) |
-| `POST /admin/episodios/{id}/retry` | admin | `retry_episode` + pipeline em `BackgroundTasks` |
-| `POST /admin/episodios` | admin (D4) | episódio manual + pipeline em `BackgroundTasks` |
+| `POST /signup` | público | HTMX: fragmento com o link `t.me/<TELEGRAM_BOT_USERNAME>?start=<token>` ou erros de validação (422); `link_token` com `secrets.token_urlsafe(24)` |
+| `GET /episodios` | público | histórico de episódios `published` com `<audio>` (`/audio/{key}`) e fontes; sem dados pessoais |
+| `GET /admin/login` · `POST /admin/login` · `POST /admin/logout` | público | senha de `ADMIN_PASSWORD`, comparada com `secrets.compare_digest`; cookie de sessão assinado com `SESSION_SECRET` (`SessionMiddleware`, `https_only` configurável, expira em `SESSION_MAX_AGE`, padrão 8 h) |
+| `GET /admin` | admin | lista de episódios com status, etapa e erro; atualização por HTMX (`hx-trigger="every 5s"`) enquanto houver episódio em execução |
+| `GET /admin/episodios/{id}` | admin | roteiro, pautas e fontes (URL, veículo, data) e entregas (usuário pelo id e nome, status, erro) |
+| `POST /admin/episodios/{id}/retry` | admin | `retry_episode` + `run_episode` em `BackgroundTasks`; `303` para o detalhe |
+| `POST /admin/episodios` | admin (D4) | `create_manual_episode` + `run_episode` em `BackgroundTasks`; `303` para o detalhe |
 
-Sem login, qualquer `/admin*` (exceto o login) → `303` para `/admin/login`.
+- Sem login, qualquer `/admin*` (exceto o login) → `303` para `/admin/login`. Implementado como dependência (`Depends(require_admin)`) nas rotas do admin.
+- `ADMIN_PASSWORD` ou `SESSION_SECRET` vazios → as rotas do admin respondem `503` (o admin fica desligado, nunca aberto).
+- Rotas que disparam o pipeline são `def` (síncronas) ou usam `BackgroundTasks`, nunca chamam o pipeline dentro de `async def` (ADR 0005). `EpisodeBusyError` → mensagem "episódio já em execução".
+- Cadastro: nome (1 a 120), e-mail válido (até 254, único, guardado em minúsculas), canal `telegram`. E-mail repetido → 422 com "e-mail já cadastrado" (sem dizer de quem).
+- Variáveis: `ADMIN_PASSWORD` (SecretStr), `SESSION_SECRET` (SecretStr), `SESSION_MAX_AGE` (`28800`), `SESSION_HTTPS_ONLY` (`false` em dev, `true` no deploy).
+
+### Fase 9: deploy
+
+Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e alerta de orçamento de US$ 1; sem cartão no Google Cloud (ADR 0010).
+
+- `Dockerfile` multi-stage com `uv`, imagem `linux/arm64` e `linux/amd64`, ffmpeg instalado, usuário sem root.
+- `docker-compose.yml`: serviço `app` (um processo `uvicorn`, `restart: unless-stopped`, volume `./data` com banco, áudios e travas) e serviço `caddy` (HTTPS automático com Let's Encrypt, proxy para o `app`).
+- Domínio: subdomínio gratuito (DuckDNS) apontando para o IP da VM. Escolha final do DNS na fase, registrada no `FEASIBILITY.md`.
+- `alembic upgrade head` no início do container, antes do `uvicorn`.
+- Backup diário do SQLite com `sqlite3 .backup` (cópia consistente com o banco em uso), 7 cópias mantidas, em `data/backups/`.
+- `docs/DEPLOY.md`: passo a passo da VM, do DNS, do alerta de orçamento, do primeiro deploy e da atualização.
 
 ## Dados e migrações
 
 - **Fase 5:** sem migration (`Episode.audio_path` já existe).
-- **Fase 6:** sem migration prevista. Se D9 pedir controle de coleta (ex.: `collected_at` já existe em `NewsItem`), conferir antes de criar coluna nova.
-- **Fase 7:** sem migration se o canal for só Telegram. Canal novo exige migration da `CHECK` de `user_channel`.
-- **Fase 8:** sem migration prevista.
+- **Fase 6:** sem migration. A coleta diária usa o que já existe: `news_items.url` `UNIQUE` (não duplica entre coletas) e `collected_at`. O pré-filtro decide quais notícias viram `EpisodeNewsItem`; as demais ficam só em `news_items`. A trava de execução é um arquivo em `LOCKS_DIR`, fora do banco (ADR 0008).
+- **Fase 7:** sem migration (canal só `telegram`, decisão 14; o feed RSS não é canal por usuário). O `guid` do feed sai do `id` do episódio e o `pubDate` do `updated_at` do episódio `published` (estado terminal, decisão 13, então não muda mais).
+- **Fase 8:** sem migration. E-mail guardado em minúsculas pelo serviço de cadastro.
+- **Fase 9:** sem migration; `alembic upgrade head` roda na subida do container. Crescimento de `news_items` com a coleta diária: ~2.800 linhas por semana, ~150 mil por ano (dezenas de MB no SQLite). Limpeza de notícias antigas fica fora do MVP.
 - Regra geral: toda mudança de schema é migration nova do Alembic, nunca edição de migration aplicada; `alembic upgrade head` e `downgrade -1` testados.
 
 ## Casos de borda
 
 - **Áudio:** frase maior que `TTS_MAX_CHARS`; roteiro com seção vazia; caracteres especiais e emojis no texto; ffmpeg ausente; uma parte falha no meio (nenhum arquivo parcial gravado); MP3 acima dos limites; reprocessamento sobrescreve o arquivo anterior.
-- **Pipeline:** segunda execução agendada na mesma semana (não cria outro); episódio já rodando (não roda duas vezes); falha em qualquer etapa retoma dela; processo morto no meio de uma etapa (o status gravado antes da etapa permite reprocessar); semana sem notícias.
-- **Distribuição:** usuário pausado ou sem chat vinculado (não recebe); bot bloqueado pelo usuário (403 → Delivery failed); arquivo acima de 50 MB; legenda longa; reenvio não duplica entregas já `sent`.
-- **Web:** e-mail repetido no cadastro; campos vazios ou longos demais; dados pessoais nunca na página pública nem no log; sessão de admin expirada.
+- **Coleta e pesquisa:** feed fora do ar no job diário (WARNING, segue); fonte que levanta exceção na última coleta da pesquisa (segue com o banco); a mesma notícia em duas coletas (uma linha só); semana sem notícias (falha em `researching`); menos notícias que `NEWS_MAX_ITEMS` (todas entram); um veículo com 400 itens e outro com 5 (o pequeno entra inteiro, a sobra vai aos grandes); reprocessar a pesquisa não duplica vínculos.
+- **Pipeline:** segunda execução agendada na mesma semana (não cria outro); episódio já rodando, na mesma ou em outra thread ou processo (`EpisodeBusyError`); falha em qualquer etapa retoma dela; processo morto no meio de uma etapa (o status de etapa gravado permite rodar de novo a partir dela); exceção inesperada numa etapa (rede de segurança: `failed` com a etapa); servidor desligado no horário do job (roda ao voltar, se for dentro de 1 h); horário de verão no fuso (o Brasil não tem hoje, mas o `CronTrigger` usa o fuso, não UTC).
+- **Distribuição:** usuário pausado ou sem chat vinculado (não recebe); bot bloqueado pelo usuário (403 → Delivery failed); arquivo acima de 50 MB (já barrado na Fase 5); legenda longa; reenvio não duplica entregas já `sent`; Telegram sem token configurado (zero distributors → `published` sem entregas, com WARNING); `/start` com token inválido ou já usado; `PUBLIC_BASE_URL` vazio no feed; key inválida em `/audio/{key}`.
+- **Web:** e-mail repetido no cadastro (inclusive com maiúsculas diferentes); campos vazios ou longos demais; dados pessoais nunca na página pública nem no log; sessão de admin expirada; `ADMIN_PASSWORD` vazio (admin desligado, não aberto); clique duplo em "reprocessar" (o segundo recebe "já em execução").
+- **Deploy:** reinício da VM (container volta sozinho); backup com o banco em uso; certificado HTTPS renovado sem ação manual.
 
 ## Fases
 
@@ -353,70 +509,72 @@ Sem login, qualquer `/admin*` (exceto o login) → `303` para `/admin/login`.
 - Depende de: Fase 4
 
 ### Fase 6 — Pipeline e agendamento
-- Escopo: `run_research`, `run_distribution` genérico (com distributors falsos), `run_episode` com commit por etapa, criação de episódio agendado e manual, reprocessamento (RF20), proteção contra execução simultânea, CLI, APScheduler no lifespan (RF18, RF21, RF22), coleta diária se D9 aprovar.
-- Arquivos/módulos prováveis: `episodes/periods.py`, `episodes/service.py`, `episodes/pipeline.py`, `news/stage.py`, `distribution/stage.py`, `scheduler/jobs.py`, `cli.py`, `web/app.py` (lifespan), `pyproject.toml`, testes de ponta a ponta.
+- Escopo: coleta diária acumulada e pré-filtro sem LLM (D9, ADR 0007), `run_research`, `run_distribution` genérico (com distributors falsos), trava de execução por arquivo (P2, ADR 0008), `run_episode` com commit por etapa e rede de segurança, `episode_id` nos logs dos provedores via `log_context`, criação de episódio agendado e manual, reprocessamento (RF20), CLI, APScheduler no lifespan com o job semanal de segunda às 6h (D5) e o job diário de coleta às 23h (RF18, RF21, RF22).
+- Pendências herdadas da Fase 5 (revisão, R3, R4 e R8; decisão 35): a rede de segurança do `run_episode` e o `log_context`. Os dois entram nos critérios de aceite abaixo.
+- Arquivos/módulos prováveis: `episodes/periods.py`, `episodes/service.py`, `episodes/locks.py`, `episodes/pipeline.py`, `news/collect.py`, `news/prefilter.py`, `news/stage.py`, `distribution/stage.py`, `distribution/factory.py` (vazio até a Fase 7), `logging.py`, `scheduler/jobs.py`, `cli.py`, `web/app.py` (lifespan), `config.py`, `.env.example`, `pyproject.toml` (`apscheduler`, `[project.scripts]`), `README.md`, testes de ponta a ponta.
 - TDD: sim
 - Critérios de aceite:
+  - [ ] `scheduled_period` com a segunda às 6h em São Paulo devolve os 7 dias anteriores em UTC e a semana ISO certa, inclusive na virada do ano (ex.: semana `2027-W01` e `2026-W53`)
+  - [ ] `collect_news` não duplica uma URL já gravada; o job diário não propaga exceção da fonte
+  - [ ] `select_candidates`: no máximo `max_items`; determinístico; um veículo pequeno entra inteiro e a sobra vai aos outros; notícia coberta por mais veículos vem antes; 3.000 itens em menos de 5 s
+  - [ ] `run_research`: liga só notícias do período, até `NEWS_MAX_ITEMS`; exceção da fonte vira WARNING e a etapa segue com o banco; zero notícias → `failed/researching` sem vínculos; reprocessar não duplica vínculos
   - [ ] com provedores falsos, um episódio vai de `pending` a `published`
   - [ ] falha forçada no TTS deixa `failed/synthesizing`; o reprocessamento termina sem chamar de novo a pesquisa e o LLM (conferido nos fakes)
+  - [ ] exceção inesperada (ex.: `RuntimeError` num fake) em qualquer etapa deixa `failed` com a etapa e "erro inesperado" na mensagem, nunca um status de etapa
+  - [ ] episódio parado num status de etapa (processo morto) roda de novo a partir dela
   - [ ] segunda criação agendada na mesma semana devolve `None` e não cria linha
-  - [ ] duas execuções simultâneas do mesmo episódio: a segunda é recusada
+  - [ ] duas execuções simultâneas do mesmo episódio (duas threads; e um teste com um subprocesso segurando a trava): a segunda levanta `EpisodeBusyError` sem mexer no banco
   - [ ] o status é gravado no banco antes e depois de cada etapa (conferido lendo de outra sessão)
-  - [ ] entregas: pausados e sem chat não recebem; falha de um usuário não impede os outros; reenvio só para os não `sent`
-  - [ ] `uv run techcast episode run --manual` funciona com `SCHEDULER_ENABLED=false`
-  - [ ] o job semanal é registrado com dia, hora e fuso de D5 (teste do scheduler sem esperar o horário)
-- Depende de: Fase 5; decisões D5, D9 e P2
+  - [ ] logs emitidos de dentro de um provedor falso, durante o pipeline, saem com `episode_id` e `stage` (teste com `caplog`), sem mudar a interface `TTSProvider`
+  - [ ] entregas: pausados e sem chat não recebem; falha de um usuário não impede os outros; reenvio só para os não `sent`; zero destinatários → `published`
+  - [ ] `uv run techcast episode run --manual` funciona com `SCHEDULER_ENABLED=false` (teste da CLI com fakes; códigos de saída 0, 1 e 2)
+  - [ ] o job semanal fica registrado na segunda às 6h em `America/Sao_Paulo` e o diário às 23h (teste confere os triggers e o próximo disparo, sem esperar o horário); `SCHEDULER_ENABLED=false` não inicia o agendador
+  - [ ] teste `live` manual (`uv run techcast episode run --manual` com os provedores reais e Telegram desligado): episódio `published` sem entregas, com MP3; tokens de entrada da curadoria registrados no relatório (esperado: perto de 40 mil)
+- Depende de: Fase 5
 
 ### Fase 7 — Distribuição
-- Escopo: `TelegramDistributor` e legenda (RF23), vínculo do chat por `/start <token>` (RF03), feed RSS e rota do áudio se D3 incluir o Spotify (RF26).
-- Arquivos/módulos prováveis: `distribution/telegram.py`, `distribution/telegram_link.py`, `web/feed.py`, `scheduler/jobs.py`, `config.py`, `FEASIBILITY.md`.
+- Escopo: `TelegramDistributor` e legenda (RF23), `build_distributors`, vínculo do chat por `/start <token>` com polling (RF03, P3), job do poller no agendador, `AudioStorage.size` e `LocalAudioStorage.path`, feed RSS de podcast e rota do áudio (RF26, D3). O cadastro do feed no Spotify fica para a Fase 9 (precisa de HTTPS público).
+- Arquivos/módulos prováveis: `distribution/telegram.py`, `distribution/telegram_link.py`, `distribution/factory.py`, `audio/storage.py`, `web/feed.py`, `web/app.py`, `scheduler/jobs.py`, `config.py`, `.env.example`, `README.md` (criar o bot no BotFather), `FEASIBILITY.md`.
 - TDD: sim
 - Critérios de aceite:
-  - [ ] `sendAudio` montado corretamente (testado com `httpx.MockTransport`); token e chat ID fora do log
-  - [ ] legenda nunca passa de 1024 caracteres e cita as fontes
-  - [ ] `/start <token>` válido vincula o chat e apaga o token; token inválido não vincula
-  - [ ] (se Spotify) `/feed.xml` gera XML válido com enclosures e campos `itunes:*` (teste do XML)
-  - [ ] teste `live` manual: o episódio chega no Telegram de pelo menos dois usuários de teste e/ou o feed passa num validador
-- Depende de: Fase 6; decisões D3 e P3
+  - [ ] `sendAudio` montado corretamente (testado com `httpx.MockTransport`); 403 vira `TelegramError` com a descrição; token e chat ID fora do log e da mensagem de erro (teste procura os valores em `caplog` e na exceção)
+  - [ ] legenda nunca passa de 1024 caracteres, cita as fontes e termina com "… e mais N fontes" quando corta
+  - [ ] `/start <token>` válido vincula o chat e apaga o token; token inválido ou já usado não vincula e responde a ajuda; o offset avança (o mesmo update não é processado duas vezes na mesma execução)
+  - [ ] sem `TELEGRAM_BOT_TOKEN`, `build_distributors` devolve `[]` e o job do poller não é registrado
+  - [ ] `/feed.xml` gera XML válido (lido de volta com `ElementTree`) com os campos obrigatórios do canal e do item, `enclosure` com `length` em bytes, `guid` estável e `pubDate` em RFC 2822; só episódios `published`
+  - [ ] `/audio/{key}` devolve o MP3 com suporte a `Range` (206); key inválida (`..`, `/`) ou inexistente → 404
+  - [ ] teste `live` manual: o episódio chega no Telegram de pelo menos dois usuários de teste; o `feed.xml` local passa num validador de podcast (colando o XML)
+- Depende de: Fase 6
 
 ### Fase 8 — Interface web
-- Escopo: cadastro público (RF01, RF02, RF27), histórico com player (RF28), login do admin, roteiro e fontes (RF29), status, reprocessar e episódio manual (RF30).
-- Arquivos/módulos prováveis: `web/routes/*.py`, `web/templates/*.html`, `web/auth.py`, `users/service.py`, `config.py`.
+- Escopo: cadastro público (RF01, RF02, RF27), histórico com player (RF28), login do admin, roteiro, fontes e entregas (RF29), status, reprocessar e episódio manual só pelo admin (RF30, D4).
+- Arquivos/módulos prováveis: `web/routes/*.py`, `web/templates/*.html`, `web/auth.py`, `users/service.py`, `config.py`, `.env.example`, `pyproject.toml` (`jinja2`, `python-multipart`, `itsdangerous`).
 - TDD: sim
 - Critérios de aceite:
-  - [ ] usuário novo se cadastra e recebe o link do bot; e-mail repetido mostra erro
-  - [ ] sem login, `/admin` redireciona para `/admin/login`; senha errada não cria sessão
-  - [ ] com login, o admin dispara um episódio manual e vê o status mudar
-  - [ ] páginas públicas e logs sem e-mail nem chat ID (teste procura os valores na resposta)
-- Depende de: Fase 6 (e Fase 7 para o link do bot); decisões D4 e P4
+  - [ ] usuário novo se cadastra e recebe o link do bot; e-mail repetido (mesmo com maiúsculas diferentes) mostra erro; campos inválidos → 422 com a mensagem
+  - [ ] sem login, `/admin` redireciona para `/admin/login`; senha errada não cria sessão; `ADMIN_PASSWORD` vazio → 503
+  - [ ] com login, o admin dispara um episódio manual e o reprocessamento (pipeline com fakes em `BackgroundTasks`) e vê o status mudar; clique duplo → "já em execução"
+  - [ ] `/episodios` lista só `published`, com `<audio>` e fontes
+  - [ ] páginas públicas e logs sem e-mail nem chat ID (teste procura os valores na resposta e no `caplog`)
+- Depende de: Fases 6 e 7 (link do bot e rota do áudio)
 
 ### Fase 9 — Deploy (extra)
-- Escopo: `Dockerfile`, `docker-compose.yml` com volumes, VM (D7), HTTPS, backup diário do SQLite, deploy documentado, alerta de orçamento.
+- Escopo: `Dockerfile`, `docker-compose.yml` com volumes e Caddy (HTTPS), VM ARM na Oracle Always Free (D7, ADR 0010), DNS, backup diário do SQLite, `docs/DEPLOY.md`, alerta de orçamento, cadastro do feed no Spotify.
 - TDD: não
 - Critérios de aceite:
-  - [ ] `docker compose up` sobe a aplicação localmente com as mesmas variáveis de ambiente
-  - [ ] o servidor reinicia e volta sozinho (`restart: unless-stopped`)
+  - [ ] `docker compose up` sobe a aplicação localmente com as mesmas variáveis de ambiente, e a imagem builda para `linux/arm64`
+  - [ ] o servidor reinicia e volta sozinho (`restart: unless-stopped`); dados persistem no volume
+  - [ ] backup diário gerado e restaurado com sucesso num teste manual
+  - [ ] `https://<domínio>/feed.xml` acessível e cadastrado no Spotify for Creators (ação do dono)
   - [ ] o episódio da semana seguinte é gerado e entregue sem ação manual
-- Depende de: Fases 7 e 8; decisão D7. A criação da VM, o DNS e os cadastros são feitos pelo dono; o `/executar` prepara os arquivos e para antes de qualquer ação em serviço externo.
+- Depende de: Fases 7 e 8. A criação da conta e da VM na Oracle (com o cartão), o alerta de orçamento, o DNS e o cadastro no Spotify são feitos pelo dono; o `/executar` prepara os arquivos e o passo a passo e para antes de qualquer ação em serviço externo. Se a Oracle não tiver capacidade ARM disponível, a fase para e volta ao `/planejar`.
 
 ## Decisões em aberto
 
-Fechar com `/planejar 001` antes de executar a fase indicada. Ao fechar, mover para o "Registro de decisões" e, se for de arquitetura, criar o ADR.
+Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/planejar` de 2026-12-10 (decisões 36 a 46 no registro abaixo). Pergunta nova que bloquear uma fase entra aqui, com a sugestão e a fase em que é necessária.
 
 | # | Pergunta | Sugestão | Necessária na |
 |---|---|---|---|
-| D3 | Canal do MVP: Telegram, feed RSS do Spotify ou ambos? | Telegram primeiro (não depende do deploy), feed RSS em seguida. O dono prefere o Spotify, mas quer comparar | Fase 7 |
-| D4 | Quem pode pedir episódio manual (RF21)? | Só o admin, para proteger as cotas | Fase 8 |
-| D5 | Dia e hora do episódio semanal | Segunda-feira, 6h, `America/Sao_Paulo` | Fase 6 |
-| D7 | Cadastrar cartão no Google Cloud e na Oracle? | Sim, com alerta de orçamento em US$ 1; senão, outra hospedagem | Fase 9 |
-| D9 | Cobertura da semana: os feeds guardam só 0,2 a 2,4 dias | Coleta diária acumulada em `news_items`; a pesquisa do episódio só vincula o que está no banco. Decidir junto um pré-filtro sem LLM ou curadoria em lotes (~200 a 250 mil tokens por semana sem filtro) | Fase 6 |
-| D10 | Piper como reserva do TTS: entra no MVP? Qual voz? | Entrar depois da Fase 6 como fase própria; até lá o `FallbackTTSProvider` fica pronto, sem reserva configurada | — (não bloqueia) |
-| P1 | Limites do MP3 | WARNING acima de 10 MB, falha acima de 50 MB (limite do Telegram) | Fase 5 (proposta já usada no contrato) |
-| P2 | Proteção contra execução simultânea | Lock por episódio no processo (`threading.Lock`), suficiente no monólito de processo único | Fase 6 |
-| P3 | Vínculo do Telegram: polling ou webhook? | Polling (`getUpdates`) num job do APScheduler a cada minuto: não exige URL pública antes do deploy | Fase 7 |
-| P4 | Dependências da web: `python-multipart` e `itsdangerous` | Aprovar: o FastAPI exige a primeira para formulários; a segunda é a do `SessionMiddleware` do Starlette | Fase 8 |
-
-P1 a P4 são propostas do agente que escreveu esta spec, ainda sem aval do dono.
 
 ## Registro de decisões
 
@@ -457,3 +615,14 @@ P1 a P4 são propostas do agente que escreveu esta spec, ainda sem aval do dono.
 | 33 | Laço de eventos já ativo no `EdgeTTSProvider` → `TTSError` imediato, sem novas tentativas | Erro de uso, não falha transitória (ADR 0005: pipeline roda em thread) | Novas tentativas | `audio/edge.py` | agente (implementador) |
 | 34 | `Settings` valida soft < hard, bitrate entre 64 e 96, sample rate 24000 ou 44100 | Configuração errada falha na inicialização, não no meio do episódio | Sem validação | `config.py` | agente (implementador) |
 | 35 | `episode_id` nos logs dos provedores de TTS e rede de segurança para exceções inesperadas adiados para a Fase 6 | Exigem contexto do pipeline; o erro da etapa já registra o `episode_id` | Mudar a interface `TTSProvider` | `episodes/pipeline.py` (Fase 6) | agente (revisor/implementador) |
+| 36 | D5: episódio semanal na segunda às 6h, `America/Sao_Paulo`; período = 7 dias anteriores | Cobre a semana fechada e fica pronto antes do trajeto de segunda | Sexta 18h; domingo 20h | `scheduler/`, `episodes/periods.py` | humano |
+| 37 | D9: coleta diária às 23h acumulada em `news_items`; a pesquisa do episódio faz uma última coleta e liga o que está no banco (ADR 0007) | Os feeds guardam só 0,2 a 2,4 dias; sem migration | Coleta a cada 6 h; só coleta semanal | `news/`, `scheduler/` | humano |
+| 38 | D9: pré-filtro sem LLM até `NEWS_MAX_ITEMS=450`, com cota por veículo e prioridade para o que mais veículos cobriram (ADR 0007) | Mantém uma chamada de curadoria de ~40 mil tokens, como medido; determinístico e testável | Curadoria em lotes (~250 mil tokens, muda a Fase 4); resumo mais curto | `news/prefilter.py`, `news/stage.py` | humano |
+| 39 | P2: trava de execução por episódio com `fcntl.flock` em `LOCKS_DIR` (ADR 0008) | Vale entre a CLI e o servidor (processos diferentes); o SO solta a trava se o processo morrer; sem migration | `threading.Lock` (só no processo); coluna no banco (migration e expiração) | `episodes/locks.py`, `episodes/pipeline.py` | humano |
+| 40 | D10: Piper fora do MVP; o `FallbackTTSProvider` fica pronto sem reserva configurada | Menos dependência e ~60 MB de modelo; falha do edge-tts é reprocessada pelo admin | Fase própria depois da 8 | `audio/` | humano |
+| 41 | P1: MP3 com WARNING acima de 10 MB e falha acima de 50 MB (já no código da Fase 5) | ~7 MB por episódio; 50 MB é o limite do Telegram | — | `audio/stage.py`, `config.py` | humano |
+| 42 | D3: Telegram e feed RSS no MVP; a Fase 7 entrega os dois; cadastro no Spotify depois do deploy (ADR 0009). `AudioStorage` ganha `size(key)` e o `LocalAudioStorage` ganha `path(key)` | Telegram testável sem servidor; o feed reaproveita o MP3. `size` dá o `length` do `enclosure`; `path` permite `FileResponse` com `Range` | Só Telegram; só feed | `distribution/`, `web/feed.py`, `audio/storage.py` | humano |
+| 43 | P3: vínculo do Telegram por polling (`getUpdates`) num job a cada 60 s (ADR 0009) | Não exige URL pública antes do deploy | Webhook (só depois da Fase 9) | `distribution/telegram_link.py`, `scheduler/` | humano |
+| 44 | D4: só o admin pede episódio manual. P4: `python-multipart` e `itsdangerous` aprovados | Protege as cotas; caminho padrão do FastAPI e do Starlette | Qualquer usuário com limite; cookie assinado à mão | `web/` | humano |
+| 45 | D7: hospedagem na VM ARM da Oracle Always Free, cartão só na Oracle com alerta de orçamento de US$ 1; sem cartão no Google Cloud (ADR 0010) | Sobra capacidade, disco persistente, custo zero | Máquina própria com Cloudflare Tunnel; decidir depois | Fase 9 | humano |
+| 46 | Um processo `uvicorn` só; feed montado com `xml.etree`; `itunes:duration` estimado pelo tamanho e bitrate; CLI com `argparse` | Agendador no lifespan não pode duplicar; sem dependências novas; sem migration para guardar duração | Vários workers; `feedgen`; `typer`; coluna `duration_seconds` | `web/`, `cli.py` | agente (aceito pelo dono) |
