@@ -7,6 +7,10 @@ Podcast gerado por IA sobre as principais notícias da área tech, toda semana, 
 - Python 3.12 e [`uv`](https://docs.astral.sh/uv/)
 - `ffmpeg` (com `ffprobe`), para montar o MP3 a partir da Fase 5: `sudo apt install ffmpeg`
 
+O `ffmpeg` junta as partes do áudio num MP3 único. Sem ele, a etapa de áudio falha com `AudioAssemblyError`; se o binário não estiver no `PATH`, aponte `FFMPEG_BIN`. O TTS usa o `edge-tts` (licença LGPL-3.0, usado como biblioteca, sem modificá-la; sem chave de API, mas precisa de internet).
+
+Variáveis de áudio (todas opcionais, padrões em `.env.example`): `TTS_PROVIDER`, `TTS_VOICE`, `TTS_MAX_CHARS`, `TTS_TIMEOUT`, `TTS_MAX_ATTEMPTS`, `TTS_RETRY_WAIT`, `AUDIO_BITRATE_KBPS`, `AUDIO_SAMPLE_RATE`, `AUDIO_SOFT_LIMIT_MB`, `AUDIO_HARD_LIMIT_MB`, `FFMPEG_BIN`, `AUDIO_DIR`. Teste com serviços reais: `uv run pytest -m live tests/test_audio_live.py -s`.
+
 ```bash
 uv sync
 cp .env.example .env        # preencha as chaves

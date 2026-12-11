@@ -18,3 +18,7 @@ class TTSProvider(ABC):
     def synthesize(self, text: str) -> bytes:
         """Converte um trecho de até `max_chars` caracteres em áudio, no formato de
         `file_extension`. Levanta exceção se não conseguir depois das suas tentativas."""
+
+
+class TTSError(Exception):
+    """O provedor de voz falhou depois de esgotar as suas tentativas."""

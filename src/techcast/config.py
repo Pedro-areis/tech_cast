@@ -7,7 +7,7 @@ em vez de falhar no meio de uma execução.
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,6 +50,32 @@ class Settings(BaseSettings):
     # Roteiro (RF13): ~1.500 a ~2.250 palavras, 10 a 15 min de áudio.
     script_min_words: int = Field(default=1500, gt=0)
     script_max_words: int = Field(default=2250, gt=0)
+
+    # Áudio (Fase 5, ADR 0002 e 0005). `TTS_PROVIDER` escolhe a implementação na factory.
+    tts_provider: str = "edge"
+    tts_voice: str = "pt-BR-ThalitaMultilingualNeural"
+    # Tamanho máximo de cada parte enviada ao TTS (RF16).
+    tts_max_chars: int = Field(default=3000, gt=0)
+    # Tempo máximo, em segundos, de cada parte, e tentativas com espera inicial dobrando.
+    tts_timeout: float = Field(default=60.0, gt=0)
+    tts_max_attempts: int = Field(default=3, ge=1)
+    tts_retry_wait: float = Field(default=5.0, ge=0)
+    audio_bitrate_kbps: int = Field(default=64, gt=0)
+    audio_sample_rate: int = Field(default=24000, gt=0)
+    # Acima do limite "soft" só há aviso; acima do "hard" (limite do Telegram) a etapa falha.
+    audio_soft_limit_mb: float = Field(default=10, gt=0)
+    audio_hard_limit_mb: float = Field(default=50, gt=0)
+    ffmpeg_bin: str = "ffmpeg"
+
+    @model_validator(mode="after")
+    def _check_audio_settings(self) -> "Settings":
+        if self.audio_soft_limit_mb >= self.audio_hard_limit_mb:
+            raise ValueError("AUDIO_SOFT_LIMIT_MB deve ser menor que AUDIO_HARD_LIMIT_MB")
+        if not 64 <= self.audio_bitrate_kbps <= 96:
+            raise ValueError("AUDIO_BITRATE_KBPS deve ficar entre 64 e 96")
+        if self.audio_sample_rate not in (24000, 44100):
+            raise ValueError("AUDIO_SAMPLE_RATE deve ser 24000 ou 44100")
+        return self
 
 
 @lru_cache
