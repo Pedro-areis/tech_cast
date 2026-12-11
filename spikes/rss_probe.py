@@ -30,7 +30,9 @@ def probe(client: httpx.Client, feed: dict, cutoff: datetime) -> dict:
         resp = client.get(feed["url"])
         resp.raise_for_status()
     except httpx.HTTPError as exc:
-        return row | {"error": f"{type(exc).__name__} {getattr(getattr(exc, 'response', None), 'status_code', '')}".strip()}
+        return row | {
+            "error": f"{type(exc).__name__} {getattr(getattr(exc, 'response', None), 'status_code', '')}".strip()  # noqa: E501
+        }
     parsed = feedparser.parse(resp.content)
     entries = parsed.entries
     if not entries:
@@ -55,10 +57,14 @@ def main() -> None:
         for feed in feeds:
             rows.append(probe(client, feed, cutoff))
 
-    print(f"{'feed':28} {'lang':4} {'cat':10} {'7d':>4} {'in feed':>7} {'nodate':>6} {'avg sum':>7}  note")
+    print(
+        f"{'feed':28} {'lang':4} {'cat':10} {'7d':>4} {'in feed':>7} {'nodate':>6} {'avg sum':>7}  note"  # noqa: E501
+    )
     for r in rows:
         if "error" in r:
-            print(f"{r['name']:28} {r['lang']:4} {r['category']:10} {'-':>4} {'-':>7} {'-':>6} {'-':>7}  ERROR {r['error']}")
+            print(
+                f"{r['name']:28} {r['lang']:4} {r['category']:10} {'-':>4} {'-':>7} {'-':>6} {'-':>7}  ERROR {r['error']}"  # noqa: E501
+            )
             continue
         note = ""
         if r["oldest"] and r["oldest"] > cutoff:
