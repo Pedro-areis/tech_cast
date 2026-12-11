@@ -5,7 +5,9 @@ Se algo estiver errado (ex.: um número inválido), a aplicação falha ao subir
 em vez de falhar no meio de uma execução.
 """
 
+import re
 from functools import lru_cache
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -66,6 +68,38 @@ class Settings(BaseSettings):
     audio_soft_limit_mb: float = Field(default=10, gt=0)
     audio_hard_limit_mb: float = Field(default=50, gt=0)
     ffmpeg_bin: str = "ffmpeg"
+
+    # Pipeline e agendamento (Fase 6, ADR 0007 e 0008). O agendador (APScheduler) roda
+    # dentro do processo web; testes e CLI o desligam com `SCHEDULER_ENABLED=false`.
+    scheduler_enabled: bool = True
+    schedule_day_of_week: str = "mon"  # job semanal do episódio (D5)
+    schedule_hour: int = Field(default=6, ge=0, le=23)
+    schedule_minute: int = Field(default=0, ge=0, le=59)
+    schedule_timezone: str = "America/Sao_Paulo"  # fuso dos jobs e do período do episódio
+    # Coleta diária de notícias (D9): acumula a semana, para o episódio não depender
+    # de uma única busca na segunda de manhã.
+    news_collect_enabled: bool = True
+    news_collect_hour: int = Field(default=23, ge=0, le=23)
+    # Pré-filtro sem LLM: máximo de notícias que vão para a curadoria (~40 mil tokens).
+    news_max_items: int = Field(default=450, gt=0)
+    # Similaridade mínima (Jaccard, 0 a 1) entre títulos para contar "cobertura".
+    news_coverage_threshold: float = Field(default=0.5, gt=0, le=1)
+    # Pasta das travas de execução por episódio (arquivos .lock).
+    locks_dir: str = "./data/locks"
+
+    @model_validator(mode="after")
+    def _check_schedule_settings(self) -> "Settings":
+        try:
+            ZoneInfo(self.schedule_timezone)
+        except Exception as exc:  # ZoneInfoNotFoundError, ValueError (chave inválida)
+            raise ValueError(f"SCHEDULE_TIMEZONE inválido: {self.schedule_timezone!r}") from exc
+        day = r"(mon|tue|wed|thu|fri|sat|sun)"
+        if not re.fullmatch(rf"{day}([,-]{day})*", self.schedule_day_of_week.strip().lower()):
+            raise ValueError(
+                "SCHEDULE_DAY_OF_WEEK deve usar mon, tue, wed, thu, fri, sat ou sun "
+                f"(recebido {self.schedule_day_of_week!r})"
+            )
+        return self
 
     @model_validator(mode="after")
     def _check_audio_settings(self) -> "Settings":
