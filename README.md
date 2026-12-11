@@ -59,6 +59,6 @@ Variáveis novas: `ADMIN_PASSWORD`, `SESSION_SECRET`, `SESSION_MAX_AGE` (segundo
 
 ## Deploy (Fase 9)
 
-Produção: VM ARM da Oracle Always Free com Docker Compose (app com um processo `uvicorn` + Caddy para o HTTPS), subdomínio DuckDNS e backup diário do SQLite (`scripts/backup_db.py`, 7 cópias em `data/backups/`). Passo a passo completo em [docs/DEPLOY.md](docs/DEPLOY.md). Localmente, com Docker instalado: preencha o `.env` (inclua `TECHCAST_DOMAIN`) e rode `docker compose up -d --build`.
+Produção: VM ARM da Oracle Always Free com Docker Compose (app com um processo `uvicorn` + Caddy para o HTTPS), subdomínio DuckDNS e backup diário do SQLite (`scripts/backup_db.py`, 7 cópias em `data/backups/`). Passo a passo completo em [docs/DEPLOY.md](docs/DEPLOY.md). Com Docker instalado: preencha o `.env` (inclua `TECHCAST_DOMAIN`) e rode `docker compose up -d --build`. O app não publica porta no host: quem atende é o Caddy, que só emite o certificado com o domínio apontando para a máquina e as portas 80 e 443 abertas. Para testar a web sem Docker e sem domínio, use `uv run fastapi dev src/techcast/web/app.py`.
 
 Variáveis do deploy: `TECHCAST_DOMAIN`, `APP_UID` e `APP_GID` (lidas só pelo compose); o compose também força `DATABASE_URL`, `AUDIO_DIR` e `LOCKS_DIR` em `/app/data` e `SESSION_HTTPS_ONLY=true`.

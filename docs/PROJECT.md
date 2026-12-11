@@ -33,8 +33,8 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Pesquisa de notícias
 | Requisito | Status |
 |---|---|
-| RF04. Coletar notícias de um intervalo configurável (padrão: últimos 7 dias) | ⚠️ `RssNewsSource.fetch(start, end)`; o padrão de 7 dias entra no pipeline (Fase 6) |
-| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ⚠️ coleta normalizada; categoria gravada pela etapa de roteiro (`content/stage.py`); gravação da coleta no banco no pipeline (Fase 6) |
+| RF04. Coletar notícias de um intervalo configurável (padrão: últimos 7 dias) | ✅ `RssNewsSource.fetch(start, end)`; janela de 7 dias na coleta diária e na pesquisa (`news/collect.py`, `news/stage.py`) |
+| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ⚠️ título, URL, veículo, data e resumo gravados em `news_items` pela coleta (Fase 6); categoria não está na notícia, e sim na pauta (`Story.category`, gravada pela etapa de roteiro em `content/stage.py`) |
 | RF06. Descartar notícias fora do período ou sem data de publicação | ✅ |
 | RF07. Remover duplicatas: mesma URL canônica, títulos muito parecidos e, na curadoria, o mesmo fato em veículos diferentes | ✅ URL e título na coleta; o mesmo fato vira uma pauta na curadoria |
 | RF08. Lista de fontes configurável, sem alterar código | ✅ `config/feeds.toml` (caminho em `NEWS_FEEDS_FILE`) |
@@ -61,8 +61,8 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 |---|---|
 | RF18. Gerar o episódio automaticamente no dia e hora configurados | ✅ `scheduler/jobs.py` (segunda 6h, `America/Sao_Paulo`, com recuperação na subida) |
 | RF19. Status por etapa: `pending → researching → scripting → synthesizing → distributing → published`, ou `failed` com a etapa e o erro | ✅ `episodes/pipeline.py` (commit por etapa e rede de segurança) |
-| RF20. Reprocessar um episódio com falha a partir da etapa que falhou | ✅ `retry_and_run_episode`, `techcast episode retry` (web na Fase 8) |
-| RF21. Solicitar manualmente um novo episódio | ✅ `techcast episode run --manual` (web na Fase 8) |
+| RF20. Reprocessar um episódio com falha a partir da etapa que falhou | ✅ `retry_and_run_episode`, `techcast episode retry` e botão no admin (`/admin/episodios/{id}/retry`) |
+| RF21. Solicitar manualmente um novo episódio | ✅ `techcast episode run --manual` e botão no admin (`POST /admin/episodios`) |
 | RF22. Nunca gerar dois episódios agendados para a mesma semana | ✅ `UNIQUE` de `period_key` e `create_scheduled_episode` |
 
 ### Distribuição
@@ -71,7 +71,7 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 | RF23. Enviar o episódio aos usuários ativos por pelo menos um canal | ✅ `distribution/telegram.py` |
 | RF24. Registrar o status de entrega por usuário e reenviar o que falhou | ✅ `distribution/stage.py` (`Delivery` por usuário) |
 | RF25. Adicionar um canal novo sem alterar o pipeline (interface `Distributor`) | ✅ `distribution/telegram.py` |
-| RF26. (Se o Spotify for escolhido) publicar um feed RSS de podcast válido | ✅ `web/feed.py` (validar no validador de podcast, manual) |
+| RF26. (Se o Spotify for escolhido) publicar um feed RSS de podcast válido | ✅ `web/feed.py` (validação no validador de podcast: pendente, teste manual) |
 
 ### Interface web
 | Requisito | Status |
