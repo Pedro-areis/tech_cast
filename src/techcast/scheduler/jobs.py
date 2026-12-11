@@ -7,9 +7,11 @@ from datetime import UTC, datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.orm import sessionmaker
 
 from techcast.config import Settings
+from techcast.distribution.telegram_link import TelegramLinkPoller
 from techcast.episodes.locks import EpisodeBusyError
 from techcast.episodes.pipeline import PipelineDeps, run_episode
 from techcast.episodes.service import create_scheduled_episode
@@ -21,6 +23,7 @@ logger = logging.getLogger(__name__)
 WEEKLY_JOB_ID = "weekly_episode"
 DAILY_JOB_ID = "daily_collect"
 CATCH_UP_JOB_ID = "weekly_episode_catch_up"
+TELEGRAM_LINK_JOB_ID = "telegram_link"
 MISFIRE_GRACE_SECONDS = 3600
 
 
@@ -62,6 +65,14 @@ def run_daily_collection(
         run_collection_job(session_factory, source_factory(), datetime.now(UTC))
     except Exception:
         logger.exception("job de coleta diária falhou")
+
+
+def run_telegram_link(poller: TelegramLinkPoller) -> None:
+    """Job de vínculo: nunca levanta (exceção vira log ERROR, sem derrubar o agendador)."""
+    try:
+        poller.poll()
+    except Exception:
+        logger.exception("job de vínculo do Telegram falhou")
 
 
 def build_scheduler(
@@ -110,6 +121,16 @@ def build_scheduler(
             misfire_grace_time=MISFIRE_GRACE_SECONDS,
             coalesce=True,
             max_instances=1,
+        )
+    token = settings.telegram_bot_token
+    if token is not None and token.get_secret_value():
+        scheduler.add_job(
+            run_telegram_link,
+            IntervalTrigger(seconds=settings.telegram_poll_seconds),
+            args=[TelegramLinkPoller(token, session_factory)],
+            id=TELEGRAM_LINK_JOB_ID,
+            coalesce=True,
+            max_instances=1,  # um poll por vez: dois ao mesmo tempo reprocessariam updates
         )
     schedule_catch_up(scheduler, settings, session_factory, deps_factory, now())
     return scheduler
