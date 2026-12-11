@@ -48,3 +48,11 @@ O plano inteiro está numa spec só: [`docs/specs/001-mvp-podcast-semanal.md`](d
 2. `/executar docs/specs/001-mvp-podcast-semanal.md [fase N] [sem-pausas]`: testes, implementação, revisão, commit e push de cada fase.
 
 Relatórios de cada fase em [`docs/relatorios/001/`](docs/relatorios/001/). Regras para os agentes em [`.claude/CLAUDE.md`](.claude/CLAUDE.md).
+
+## Interface web e admin (Fase 8)
+
+Páginas públicas: `/` (cadastro; o usuário recebe o link `t.me/<bot>?start=<token>`) e `/episodios` (histórico com player e fontes). O htmx 2.0.4 (licença 0BSD) está em `src/techcast/web/static/`, sem CDN.
+
+**Entrar no admin:** defina no `.env` `ADMIN_PASSWORD` (a senha, com pelo menos 12 caracteres) e `SESSION_SECRET` (um segredo longo e aleatório, ex.: `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), suba o servidor e abra `http://localhost:8000/admin/login`. `SESSION_SECRET` precisa ter pelo menos 32 caracteres; valores mais curtos impedem a aplicação de subir. Com qualquer um dos dois vazio o admin fica desligado (503). Depois de 5 senhas erradas em 5 minutos, o login responde 429 até a janela passar. No admin: lista de episódios com status e erro (atualiza sozinha enquanto algum roda), detalhe com roteiro, pautas, fontes e entregas, botão de reprocessar (episódio com falha) e de gerar episódio manual.
+
+Variáveis novas: `ADMIN_PASSWORD`, `SESSION_SECRET`, `SESSION_MAX_AGE` (segundos, padrão 28800 = 8 h), `SESSION_HTTPS_ONLY` (`true` no deploy com HTTPS).
