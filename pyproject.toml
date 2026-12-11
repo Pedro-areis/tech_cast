@@ -8,6 +8,8 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "apscheduler>=3,<4",
+    "edge-tts>=7.3.1",
     "fastapi>=0.162.2",
     "feedparser>=6.0.14",
     "httpx>=0.28.1",
@@ -15,6 +17,9 @@ dependencies = [
     "sqlalchemy>=2.1.8",
     "uvicorn>=0.54.0",
 ]
+
+[project.scripts]
+techcast = "techcast.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
