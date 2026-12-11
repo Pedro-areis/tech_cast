@@ -14,7 +14,7 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 3 | Pesquisa de notícias | ✅ concluída | `fase-3-pesquisa-de-noticias` (PR #3) | — |
 | 4 | Curadoria e roteiro | ✅ concluída | `fase-4-curadoria-e-roteiro` (PR #4) | — |
 | 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
-| 6 | Pipeline e agendamento | ⬜ pronta | — | — (inclui as pendências herdadas da Fase 5) |
+| 6 | Pipeline e agendamento | 🟡 implementada, aguardando aceite | `fase-6-pipeline-e-agendamento` | falta o teste `live` manual com os provedores reais (critério 16) |
 | 7 | Distribuição | ⬜ pronta | — | depende da Fase 6 |
 | 8 | Interface web | ⬜ pronta | — | depende das Fases 6 e 7 |
 | 9 | Deploy (extra) | ⬜ pronta | — | depende das Fases 7 e 8; exige ações manuais do dono (cadastro na Oracle, DNS, Spotify) |
@@ -514,21 +514,21 @@ Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e ale
 - Arquivos/módulos prováveis: `episodes/periods.py`, `episodes/service.py`, `episodes/locks.py`, `episodes/pipeline.py`, `news/collect.py`, `news/prefilter.py`, `news/stage.py`, `distribution/stage.py`, `distribution/factory.py` (vazio até a Fase 7), `logging.py`, `scheduler/jobs.py`, `cli.py`, `web/app.py` (lifespan), `config.py`, `.env.example`, `pyproject.toml` (`apscheduler`, `[project.scripts]`), `README.md`, testes de ponta a ponta.
 - TDD: sim
 - Critérios de aceite:
-  - [ ] `scheduled_period` com a segunda às 6h em São Paulo devolve os 7 dias anteriores em UTC e a semana ISO certa, inclusive na virada do ano (ex.: semana `2027-W01` e `2026-W53`)
-  - [ ] `collect_news` não duplica uma URL já gravada; o job diário não propaga exceção da fonte
-  - [ ] `select_candidates`: no máximo `max_items`; determinístico; um veículo pequeno entra inteiro e a sobra vai aos outros; notícia coberta por mais veículos vem antes; 3.000 itens em menos de 5 s
-  - [ ] `run_research`: liga só notícias do período, até `NEWS_MAX_ITEMS`; exceção da fonte vira WARNING e a etapa segue com o banco; zero notícias → `failed/researching` sem vínculos; reprocessar não duplica vínculos
-  - [ ] com provedores falsos, um episódio vai de `pending` a `published`
-  - [ ] falha forçada no TTS deixa `failed/synthesizing`; o reprocessamento termina sem chamar de novo a pesquisa e o LLM (conferido nos fakes)
-  - [ ] exceção inesperada (ex.: `RuntimeError` num fake) em qualquer etapa deixa `failed` com a etapa e "erro inesperado" na mensagem, nunca um status de etapa
-  - [ ] episódio parado num status de etapa (processo morto) roda de novo a partir dela
-  - [ ] segunda criação agendada na mesma semana devolve `None` e não cria linha
-  - [ ] duas execuções simultâneas do mesmo episódio (duas threads; e um teste com um subprocesso segurando a trava): a segunda levanta `EpisodeBusyError` sem mexer no banco
-  - [ ] o status é gravado no banco antes e depois de cada etapa (conferido lendo de outra sessão)
-  - [ ] logs emitidos de dentro de um provedor falso, durante o pipeline, saem com `episode_id` e `stage` (teste com `caplog`), sem mudar a interface `TTSProvider`
-  - [ ] entregas: pausados e sem chat não recebem; falha de um usuário não impede os outros; reenvio só para os não `sent`; zero destinatários → `published`
-  - [ ] `uv run techcast episode run --manual` funciona com `SCHEDULER_ENABLED=false` (teste da CLI com fakes; códigos de saída 0, 1 e 2)
-  - [ ] o job semanal fica registrado na segunda às 6h em `America/Sao_Paulo` e o diário às 23h (teste confere os triggers e o próximo disparo, sem esperar o horário); `SCHEDULER_ENABLED=false` não inicia o agendador
+  - [x] `scheduled_period` com a segunda às 6h em São Paulo devolve os 7 dias anteriores em UTC e a semana ISO certa, inclusive na virada do ano (ex.: semana `2027-W01` e `2026-W53`)
+  - [x] `collect_news` não duplica uma URL já gravada; o job diário não propaga exceção da fonte
+  - [x] `select_candidates`: no máximo `max_items`; determinístico; um veículo pequeno entra inteiro e a sobra vai aos outros; notícia coberta por mais veículos vem antes; 3.000 itens em menos de 5 s
+  - [x] `run_research`: liga só notícias do período, até `NEWS_MAX_ITEMS`; exceção da fonte vira WARNING e a etapa segue com o banco; zero notícias → `failed/researching` sem vínculos; reprocessar não duplica vínculos
+  - [x] com provedores falsos, um episódio vai de `pending` a `published`
+  - [x] falha forçada no TTS deixa `failed/synthesizing`; o reprocessamento termina sem chamar de novo a pesquisa e o LLM (conferido nos fakes)
+  - [x] exceção inesperada (ex.: `RuntimeError` num fake) em qualquer etapa deixa `failed` com a etapa e "erro inesperado" na mensagem, nunca um status de etapa
+  - [x] episódio parado num status de etapa (processo morto) roda de novo a partir dela
+  - [x] segunda criação agendada na mesma semana devolve `None` e não cria linha
+  - [x] duas execuções simultâneas do mesmo episódio (duas threads; e um teste com um subprocesso segurando a trava): a segunda levanta `EpisodeBusyError` sem mexer no banco
+  - [x] o status é gravado no banco antes e depois de cada etapa (conferido lendo de outra sessão)
+  - [x] logs emitidos de dentro de um provedor falso, durante o pipeline, saem com `episode_id` e `stage` (teste com `caplog`), sem mudar a interface `TTSProvider`
+  - [x] entregas: pausados e sem chat não recebem; falha de um usuário não impede os outros; reenvio só para os não `sent`; zero destinatários → `published`
+  - [x] `uv run techcast episode run --manual` funciona com `SCHEDULER_ENABLED=false` (teste da CLI com fakes; códigos de saída 0, 1 e 2)
+  - [x] o job semanal fica registrado na segunda às 6h em `America/Sao_Paulo` e o diário às 23h (teste confere os triggers e o próximo disparo, sem esperar o horário); `SCHEDULER_ENABLED=false` não inicia o agendador
   - [ ] teste `live` manual (`uv run techcast episode run --manual` com os provedores reais e Telegram desligado): episódio `published` sem entregas, com MP3; tokens de entrada da curadoria registrados no relatório (esperado: perto de 40 mil)
 - Depende de: Fase 5
 
@@ -626,3 +626,12 @@ Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/plan
 | 44 | D4: só o admin pede episódio manual. P4: `python-multipart` e `itsdangerous` aprovados | Protege as cotas; caminho padrão do FastAPI e do Starlette | Qualquer usuário com limite; cookie assinado à mão | `web/` | humano |
 | 45 | D7: hospedagem na VM ARM da Oracle Always Free, cartão só na Oracle com alerta de orçamento de US$ 1; sem cartão no Google Cloud (ADR 0010) | Sobra capacidade, disco persistente, custo zero | Máquina própria com Cloudflare Tunnel; decidir depois | Fase 9 | humano |
 | 46 | Um processo `uvicorn` só; feed montado com `xml.etree`; `itunes:duration` estimado pelo tamanho e bitrate; CLI com `argparse` | Agendador no lifespan não pode duplicar; sem dependências novas; sem migration para guardar duração | Vários workers; `feedgen`; `typer`; coluna `duration_seconds` | `web/`, `cli.py` | agente (aceito pelo dono) |
+| 47 | `Episode.audio_path` guarda a key do storage (ex.: `techcast-2026-W47.mp3`), não o caminho completo; `run_synthesis` passa a gravar a key | `load`/`size` e `/audio/{key}` usam a key; o banco não guarda caminho da máquina (container). Episódios locais antigos com caminho completo precisam ser reprocessados | Derivar a key na leitura com `Path(audio_path).name` | `audio/stage.py`, `distribution/stage.py`, Fase 7 | humano |
+| 48 | `LocalAudioStorage.save` devolve a key, não o caminho completo | Consequência da decisão 47: o valor devolvido vai direto para `audio_path` e serve ao `load` | Manter o caminho e só o `run_synthesis` gravar a key | `audio/storage.py` | agente (implementador) |
+| 49 | Catch-up do job semanal na subida: se o último disparo previsto caiu há até 3600 s, agenda uma execução única imediata | O APScheduler com jobs em memória não recupera disparo perdido com o processo desligado (bloqueante da revisão); o `UNIQUE` de `period_key` impede duplicar | Aceitar a limitação e corrigir a spec; jobstore persistente no SQLite | `scheduler/jobs.py` | agente (orquestrador, autorizado pelo dono) |
+| 50 | `retry_and_run_episode(session_factory, id, deps, locks_dir)` faz retry e execução dentro da mesma trava; a Fase 8 usa essa função | Clique duplo em "reprocessar" precisa receber `EpisodeBusyError`; `retry_episode` mantém a assinatura | Trava só no `run_episode` | `episodes/pipeline.py`, `cli.py`, Fase 8 | agente (orquestrador + implementador) |
+| 51 | CLI ganha `techcast episode resume <id>` para episódio parado num status de etapa ou `pending` | `retry` exige `failed`; sem isso o episódio manual interrompido só voltava pela web | Só pela web (Fase 8) | `cli.py` | agente (orquestrador, autorizado pelo dono) |
+| 52 | Coleta diária e `news collect` montam só a fonte (`news/factory.py`), sem o LLM; `collect_news` usa `INSERT ... ON CONFLICT DO NOTHING` | A coleta não pode exigir a chave do Gemini; uma coleta paralela à pesquisa não pode derrubar com `IntegrityError` | Montar todas as deps; capturar `IntegrityError` por item | `news/`, `scheduler/jobs.py` | agente (orquestrador + implementador) |
+| 53 | `select_candidates` ganha `coverage_threshold=0.5` opcional; cobertura calculada com índice invertido | O limiar é configurável (`NEWS_COVERAGE_THRESHOLD`); 3.000 itens bem abaixo de 1 s | Comparar todos os pares | `news/prefilter.py` | agente (implementador) |
+| 54 | Logs da CLI vão para o stderr; o servidor continua no stdout. Chat ID trocado por `[chat]` em erros de entrega e logs | A saída da CLI é uma linha só no stdout; dado pessoal fora dos logs | — | `cli.py`, `logging.py`, `distribution/stage.py` | agente (implementador) |
+| 55 | `edge-tts` movido do grupo `spikes` para as dependências do pacote | Estava só no grupo `spikes` desde a Fase 5; o pacote instalado sem esse grupo (ex.: no container) não teria o TTS | — (dependência já aprovada no ADR 0002) | `pyproject.toml` | agente (orquestrador) |

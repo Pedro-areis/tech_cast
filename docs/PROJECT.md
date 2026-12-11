@@ -59,17 +59,17 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Episódios e agendamento
 | Requisito | Status |
 |---|---|
-| RF18. Gerar o episódio automaticamente no dia e hora configurados | ❌ |
-| RF19. Status por etapa: `pending → researching → scripting → synthesizing → distributing → published`, ou `failed` com a etapa e o erro | ❌ |
-| RF20. Reprocessar um episódio com falha a partir da etapa que falhou | ❌ |
-| RF21. Solicitar manualmente um novo episódio | ❌ |
-| RF22. Nunca gerar dois episódios agendados para a mesma semana | ❌ |
+| RF18. Gerar o episódio automaticamente no dia e hora configurados | ✅ `scheduler/jobs.py` (segunda 6h, `America/Sao_Paulo`, com recuperação na subida) |
+| RF19. Status por etapa: `pending → researching → scripting → synthesizing → distributing → published`, ou `failed` com a etapa e o erro | ✅ `episodes/pipeline.py` (commit por etapa e rede de segurança) |
+| RF20. Reprocessar um episódio com falha a partir da etapa que falhou | ✅ `retry_and_run_episode`, `techcast episode retry` (web na Fase 8) |
+| RF21. Solicitar manualmente um novo episódio | ✅ `techcast episode run --manual` (web na Fase 8) |
+| RF22. Nunca gerar dois episódios agendados para a mesma semana | ✅ `UNIQUE` de `period_key` e `create_scheduled_episode` |
 
 ### Distribuição
 | Requisito | Status |
 |---|---|
 | RF23. Enviar o episódio aos usuários ativos por pelo menos um canal | ❌ |
-| RF24. Registrar o status de entrega por usuário e reenviar o que falhou | ❌ |
+| RF24. Registrar o status de entrega por usuário e reenviar o que falhou | ✅ `distribution/stage.py` (`Delivery` por usuário) |
 | RF25. Adicionar um canal novo sem alterar o pipeline (interface `Distributor`) | ❌ |
 | RF26. (Se o Spotify for escolhido) publicar um feed RSS de podcast válido | ❌ |
 
