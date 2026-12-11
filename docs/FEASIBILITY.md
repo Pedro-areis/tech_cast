@@ -67,6 +67,8 @@ Teste `live` (`tests/test_scripting_live.py`), feeds reais (162 itens entre 2026
 - **[C]** O raciocínio do roteiro varia muito (de 12 mil a 24 mil tokens de saída) e domina o tempo da chamada (até 98 s; o `LLM_TIMEOUT` padrão é 180 s).
 - **[C] Janela dos feeds:** a maioria dos feeds guarda só os últimos 10 a 50 itens, o que cobre de 0,2 a 2,4 dias (Tecnoblog 2,0; Canaltech 1,1; The Verge 0,3; Olhar Digital 0,2; só BBC, Meio Bit e Núcleo chegam perto de 7 dias). Uma coleta única por semana pega, na prática, os últimos 1 a 2 dias. Para cobrir a semana, a coleta precisa rodar várias vezes (ex.: diária) e acumular no banco, o que é uma decisão da Fase 6. Estimativa: ~400 itens novos por dia somam ~2.000 a 2.800 por semana, de 5 a 7 vezes a entrada da curadoria medida na Fase 1 (~36 mil tokens para 419 itens): **~200 mil a 250 mil tokens numa chamada** [H], o que pode passar do TPM do free tier, que não está confirmado. Alternativas a decidir: pré-filtro sem LLM, curadoria diária em lotes ou resumo menor.
 
+**Decisão (2026-12-10, ADR 0007):** coleta diária às 23h acumulada no banco e pré-filtro sem LLM até `NEWS_MAX_ITEMS=450` notícias, o que mantém a curadoria numa chamada de ~40 mil tokens de entrada, como a medida na Fase 1. A medição real com a semana acumulada fica para o teste `live` da Fase 6.
+
 ### Sobre usar o Claude Pro (sua pergunta)
 - **[C]** Pelo artigo atual do Help Center (atualização de 2026-10-07), o `claude -p` e o Agent SDK autenticados com o plano **continuam consumindo os limites da assinatura**. Os créditos mensais de API anunciados valem para Max, Ultra e Team, **não para o Pro**.
 - **[C]** Os limites do Pro (janela de 5 horas e limite semanal) são compartilhados entre o claude.ai e o Claude Code. A Anthropic não publica esses limites em tokens, então não dá para calcular os 10% antecipadamente.
@@ -149,6 +151,8 @@ Em qualquer opção, o texto é dividido em partes (o Google aceita ~5.000 bytes
 
 **Recomendação:** os dois estão registrados como candidatos (decisão D3 em "Decisões em aberto" da spec `docs/specs/001-mvp-podcast-semanal.md`). Sugestão: Telegram primeiro, porque fecha o MVP sem depender do deploy, e o feed RSS para o Spotify logo em seguida, aproveitando o mesmo MP3. Como a distribuição fica atrás da interface `Distributor`, a ordem não muda o resto do código.
 
+**Decisão (2026-12-10, ADR 0009):** os dois canais no MVP. A Fase 7 entrega o Telegram (vínculo por polling, sem servidor público) e o feed RSS; o cadastro no Spotify fica para depois do deploy (Fase 9).
+
 ## 5. Hospedagem (fase final)
 
 | Opção | Custo | Limites | Prós | Contras |
@@ -159,13 +163,15 @@ Em qualquer opção, o texto é dividido em partes (o Google aceita ~5.000 bytes
 
 HTTPS para o feed do Spotify: Caddy na VM com um subdomínio gratuito (ex.: DuckDNS) ou Cloudflare Tunnel [H, a escolher na fase de deploy].
 
+**Decisão (2026-12-10, ADR 0010):** VM ARM da Oracle Always Free, com cartão só na Oracle e alerta de orçamento de US$ 1. Sem cartão no Google Cloud. O domínio (DuckDNS ou outro) é confirmado e registrado aqui na Fase 9.
+
 ## Resumo de custo
 
 | Etapa | Escolha proposta | Custo recorrente | Uso estimado do limite |
 |---|---|---|---|
 | Pesquisa | RSS | 0 | n/a |
 | LLM | Gemini Flash (free) | 0 | < 5% [H] |
-| TTS | Google Chirp 3 HD (free) ou Piper | 0 | ~6% [H] / n/a |
+| TTS | edge-tts, voz Thalita (ADR 0002); Piper fora do MVP | 0 | sem limite publicado [H] |
 | Distribuição | Telegram + RSS | 0 | < 1% |
 | Hospedagem | Oracle Always Free | 0 | < 20% |
 
