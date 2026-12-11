@@ -163,7 +163,16 @@ Em qualquer opção, o texto é dividido em partes (o Google aceita ~5.000 bytes
 | GitHub Actions (cron) + GitHub Pages | Grátis para repositório público | Minutos limitados em repositório privado [H] | Zero servidor para manter | Não tem banco nem área admin dinâmica; o cadastro web não funciona |
 | Render, Fly.io e similares | Free tiers que dormem ou foram removidos [H] | | | O agendamento não roda com a instância dormindo |
 
-HTTPS para o feed do Spotify: Caddy na VM com um subdomínio gratuito (ex.: DuckDNS) ou Cloudflare Tunnel [H, a escolher na fase de deploy].
+HTTPS para o feed do Spotify (Fase 9): Caddy na VM com subdomínio DuckDNS.
+
+| Serviço | Custo | Limites | Observações |
+|---|---|---|---|
+| DuckDNS (subdomínio `*.duckdns.org`) | Grátis [H] | Número de subdomínios por conta e regras de uso: conferir em duckdns.org | Serviço mantido por voluntários, sem SLA: se cair, o feed some. Mitigação: domínio próprio depois, se virar problema. Atualização do IP por URL com token (segredo) |
+| Let's Encrypt (via Caddy, renovação automática) | Grátis | Há limites de taxa (certificados por domínio por semana, falhas de validação por hora): conferir em letsencrypt.org/docs/rate-limits | Persistir o volume `caddy_data` evita reemitir certificado a cada recriação do contêiner |
+
+IP público da VM Oracle: o IP efêmero (padrão, atrelado à VNIC da instância) deve ser gratuito [H, conferir]; IP público reservado: conferir na página de preços/Always Free da Oracle se há custo ou quantidade incluída antes de usar (não presumir gratuito). Escolha no DEPLOY.md: IP efêmero + atualização do DuckDNS por cron.
+
+Cloudflare Tunnel ficou como alternativa descartada na D7 (ADR 0010).
 
 **Decisão (2026-12-10, ADR 0010):** VM ARM da Oracle Always Free, com cartão só na Oracle e alerta de orçamento de US$ 1. Sem cartão no Google Cloud. O domínio (DuckDNS ou outro) é confirmado e registrado aqui na Fase 9.
 

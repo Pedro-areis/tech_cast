@@ -56,3 +56,9 @@ Páginas públicas: `/` (cadastro; o usuário recebe o link `t.me/<bot>?start=<t
 **Entrar no admin:** defina no `.env` `ADMIN_PASSWORD` (a senha, com pelo menos 12 caracteres) e `SESSION_SECRET` (um segredo longo e aleatório, ex.: `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), suba o servidor e abra `http://localhost:8000/admin/login`. `SESSION_SECRET` precisa ter pelo menos 32 caracteres; valores mais curtos impedem a aplicação de subir. Com qualquer um dos dois vazio o admin fica desligado (503). Depois de 5 senhas erradas em 5 minutos, o login responde 429 até a janela passar. No admin: lista de episódios com status e erro (atualiza sozinha enquanto algum roda), detalhe com roteiro, pautas, fontes e entregas, botão de reprocessar (episódio com falha) e de gerar episódio manual.
 
 Variáveis novas: `ADMIN_PASSWORD`, `SESSION_SECRET`, `SESSION_MAX_AGE` (segundos, padrão 28800 = 8 h), `SESSION_HTTPS_ONLY` (`true` no deploy com HTTPS).
+
+## Deploy (Fase 9)
+
+Produção: VM ARM da Oracle Always Free com Docker Compose (app com um processo `uvicorn` + Caddy para o HTTPS), subdomínio DuckDNS e backup diário do SQLite (`scripts/backup_db.py`, 7 cópias em `data/backups/`). Passo a passo completo em [docs/DEPLOY.md](docs/DEPLOY.md). Localmente, com Docker instalado: preencha o `.env` (inclua `TECHCAST_DOMAIN`) e rode `docker compose up -d --build`.
+
+Variáveis do deploy: `TECHCAST_DOMAIN`, `APP_UID` e `APP_GID` (lidas só pelo compose); o compose também força `DATABASE_URL`, `AUDIO_DIR` e `LOCKS_DIR` em `/app/data` e `SESSION_HTTPS_ONLY=true`.
