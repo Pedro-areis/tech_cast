@@ -53,6 +53,20 @@ Teste em `spikes/gemini_script.py`: 2 chamadas (curadoria e roteiro), API REST c
 - **[H]** O pipeline precisa de nova tentativa com espera e, de preferência, de um segundo modelo de reserva. Só o `gemini-3.5-flash` foi avaliado de ponta a ponta; os modelos lite não foram testados (dispensado pelo dono). 
 - **[H]** Limites do free tier (RPM, TPM, RPD): o painel de uso do AI Studio (consultado em 2026-11-12) mostrou apenas o **uso**, não as cotas. Ele registrou, para o `gemini-3.6-flash`, menos de 50 mil tokens de entrada, menos de 20 mil de saída e 2 requisições (modelo mais usado hoje e ontem). Isso é compatível com uma execução completa do spike (2 chamadas, ~42 mil de entrada, ~17,6 mil de saída), mas o spike usou o `gemini-3.5-flash`; a divergência de nome no painel não foi esclarecida. **Evidência prática:** uma requisição de ~36 mil tokens de entrada passou no free tier sem nenhum 429, então o TPM é de pelo menos esse valor. As cotas em si continuam não confirmadas. Para 1 episódio por semana (2 chamadas, ~60 mil tokens), a folga é grande mesmo com as cotas mais baixas citadas por terceiros; a Fase 4 deve tratar 429 como falha com nova tentativa.
 
+### Medição na Fase 4 (2026-12-04): `GeminiLLMProvider` e prompts finais
+Teste `live` (`tests/test_scripting_live.py`), feeds reais (162 itens entre 2026-11-27 e 2026-12-04, ver o achado sobre a janela dos feeds abaixo), `LLM_MODEL=gemini-3.5-flash`, esquema JSON enviado em `responseJsonSchema`.
+
+| Rodada | Curadoria (entrada / saída+raciocínio / tempo) | Roteiro (entrada / saída+raciocínio / tempo) | Resultado |
+|---|---|---|---|
+| 1 | 12.245 / 3.313 / 17 s | 2.786 / 11.882 / 53 s | 1.837 palavras, 9 pautas, válido de primeira |
+| 2 | 12.245 / 3.411 / 22 s | 2.762 / 24.362 / 98 s | 1.975 palavras, 9 pautas, válido de primeira |
+
+- **[C]** Nenhum 503 nem 429 nas duas rodadas de 2026-12-04, nem na chamada de teste do esquema. Junto com 2026-11-12, são três dias seguidos sem 503; o dia ruim segue sendo só 2026-11-11.
+- **[C]** O `responseJsonSchema` aceita o esquema gerado pelo Pydantic (`model_json_schema()`, com `$defs`, `$ref` e `enum`).
+- **[C]** O `gemini-3.5-flash` responde com `modelVersion: gemini-3.6-flash`: o nome pedido é um apelido para o 3.6. Isso explica a divergência de nome no painel do AI Studio (ver a medição da Fase 1). Consequência: `gemini-3.6-flash` **não serve** como modelo de reserva do `3.5`, porque é o mesmo modelo.
+- **[C]** O raciocínio do roteiro varia muito (de 12 mil a 24 mil tokens de saída) e domina o tempo da chamada (até 98 s; o `LLM_TIMEOUT` padrão é 180 s).
+- **[C] Janela dos feeds:** a maioria dos feeds guarda só os últimos 10 a 50 itens, o que cobre de 0,2 a 2,4 dias (Tecnoblog 2,0; Canaltech 1,1; The Verge 0,3; Olhar Digital 0,2; só BBC, Meio Bit e Núcleo chegam perto de 7 dias). Uma coleta única por semana pega, na prática, os últimos 1 a 2 dias. Para cobrir a semana, a coleta precisa rodar várias vezes (ex.: diária) e acumular no banco, o que é uma decisão da Fase 6. Estimativa: ~400 itens novos por dia somam ~2.000 a 2.800 por semana, de 5 a 7 vezes a entrada da curadoria medida na Fase 1 (~36 mil tokens para 419 itens): **~200 mil a 250 mil tokens numa chamada** [H], o que pode passar do TPM do free tier, que não está confirmado. Alternativas a decidir: pré-filtro sem LLM, curadoria diária em lotes ou resumo menor.
+
 ### Sobre usar o Claude Pro (sua pergunta)
 - **[C]** Pelo artigo atual do Help Center (atualização de 2026-10-07), o `claude -p` e o Agent SDK autenticados com o plano **continuam consumindo os limites da assinatura**. Os créditos mensais de API anunciados valem para Max, Ultra e Team, **não para o Pro**.
 - **[C]** Os limites do Pro (janela de 5 horas e limite semanal) são compartilhados entre o claude.ai e o Claude Code. A Anthropic não publica esses limites em tokens, então não dá para calcular os 10% antecipadamente.

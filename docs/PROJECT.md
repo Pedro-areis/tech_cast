@@ -34,20 +34,20 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 | Requisito | Status |
 |---|---|
 | RF04. Coletar notícias de um intervalo configurável (padrão: últimos 7 dias) | ⚠️ `RssNewsSource.fetch(start, end)`; o padrão de 7 dias entra no pipeline (Fase 6) |
-| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ⚠️ coleta normalizada; categoria na curadoria (Fase 4) e gravação no banco no pipeline (Fase 6) |
+| RF05. Registrar de cada notícia: título, URL, veículo, data de publicação, resumo, categoria | ⚠️ coleta normalizada; categoria gravada pela etapa de roteiro (`content/stage.py`); gravação da coleta no banco no pipeline (Fase 6) |
 | RF06. Descartar notícias fora do período ou sem data de publicação | ✅ |
-| RF07. Remover duplicatas: mesma URL canônica, títulos muito parecidos e, na curadoria, o mesmo fato em veículos diferentes | ⚠️ URL e título feitos; o mesmo fato em veículos diferentes fica para a curadoria (Fase 4) |
+| RF07. Remover duplicatas: mesma URL canônica, títulos muito parecidos e, na curadoria, o mesmo fato em veículos diferentes | ✅ URL e título na coleta; o mesmo fato vira uma pauta na curadoria |
 | RF08. Lista de fontes configurável, sem alterar código | ✅ `config/feeds.toml` (caminho em `NEWS_FEEDS_FILE`) |
 
 ### Curadoria e roteiro
 | Requisito | Status |
 |---|---|
-| RF09. Selecionar e agrupar as notícias por categoria e relevância | ❌ |
-| RF10. Gerar roteiro com introdução, blocos por assunto, transições e encerramento | ❌ |
-| RF11. Citar o veículo de cada notícia no texto falado | ❌ |
-| RF12. Marcar rumores e especulações como tal | ❌ |
-| RF13. Roteiro entre ~1.500 e ~2.250 palavras (10 a 15 min); menos notícias se a semana for fraca | ❌ |
-| RF14. Armazenar o roteiro completo e as notícias usadas, recuperáveis depois | ❌ |
+| RF09. Selecionar e agrupar as notícias por categoria e relevância | ✅ curadoria (`content/generation.py`, `content/prompts.py`) |
+| RF10. Gerar roteiro com introdução, blocos por assunto, transições e encerramento | ✅ seções `opening`/`story`/`closing` validadas |
+| RF11. Citar o veículo de cada notícia no texto falado | ✅ pedido no prompt; conferido nos roteiros reais (não há checagem automática) |
+| RF12. Marcar rumores e especulações como tal | ✅ `is_rumor` na pauta, `[RUMOR]` no prompt do roteiro |
+| RF13. Roteiro entre ~1.500 e ~2.250 palavras (10 a 15 min); menos notícias se a semana for fraca | ✅ validado (`SCRIPT_MIN_WORDS`/`SCRIPT_MAX_WORDS`); toda pauta tem fonte |
+| RF14. Armazenar o roteiro completo e as notícias usadas, recuperáveis depois | ✅ `Episode.script`, `Story` e `EpisodeNewsItem.story_id` |
 
 ### Áudio
 | Requisito | Status |

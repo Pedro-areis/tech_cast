@@ -23,6 +23,12 @@ class LLMResponse:
     output_tokens: int  # inclui os tokens de raciocínio, quando o provedor os informa
 
 
+class LLMError(Exception):
+    """O provedor não conseguiu uma resposta (erros passageiros esgotados, pedido
+    recusado, chave inválida...). Cada provedor converte os erros da sua biblioteca
+    nesta exceção, para que o resto do código não dependa de `httpx` nem de SDKs."""
+
+
 class LLMProvider(ABC):
     @abstractmethod
     def complete(self, prompt: str, *, json_schema: dict[str, Any] | None = None) -> LLMResponse:
@@ -32,7 +38,7 @@ class LLMProvider(ABC):
         em JSON nesse formato, quando ele oferece isso. Mesmo assim, quem chama valida a
         resposta com Pydantic: o esquema é um pedido, não uma garantia.
 
-        Levanta exceção quando não conseguir uma resposta depois das suas tentativas.
+        Levanta `LLMError` quando não conseguir uma resposta depois das suas tentativas.
         """
 
 
