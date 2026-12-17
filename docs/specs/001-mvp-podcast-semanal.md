@@ -16,7 +16,7 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
 | 6 | Pipeline e agendamento | 🟡 implementada, aguardando aceite | `fase-6-pipeline-e-agendamento` | falta o teste `live` manual com os provedores reais (critério 16) |
 | 7 | Distribuição | 🟡 implementada, aguardando aceite | `fase-7-distribuicao` (a partir da `fase-6`) | falta o teste `live` manual (Telegram com 2 usuários e validador de podcast) |
-| 8 | Interface web | ⬜ pronta | — | depende das Fases 6 e 7 |
+| 8 | Interface web | 🟡 implementada, aguardando aceite | `fase-8-interface-web` (a partir da `fase-7`) | — (aceite do dono navegando pela web) |
 | 9 | Deploy (extra) | ⬜ pronta | — | depende das Fases 7 e 8; exige ações manuais do dono (cadastro na Oracle, DNS, Spotify) |
 
 Status: ✅ concluída · 🟡 implementada, aguardando aceite · 🔄 em execução · ⬜ pronta · ⛔ bloqueada por decisão em aberto
@@ -551,11 +551,11 @@ Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e ale
 - Arquivos/módulos prováveis: `web/routes/*.py`, `web/templates/*.html`, `web/auth.py`, `users/service.py`, `config.py`, `.env.example`, `pyproject.toml` (`jinja2`, `python-multipart`, `itsdangerous`).
 - TDD: sim
 - Critérios de aceite:
-  - [ ] usuário novo se cadastra e recebe o link do bot; e-mail repetido (mesmo com maiúsculas diferentes) mostra erro; campos inválidos → 422 com a mensagem
-  - [ ] sem login, `/admin` redireciona para `/admin/login`; senha errada não cria sessão; `ADMIN_PASSWORD` vazio → 503
-  - [ ] com login, o admin dispara um episódio manual e o reprocessamento (pipeline com fakes em `BackgroundTasks`) e vê o status mudar; clique duplo → "já em execução"
-  - [ ] `/episodios` lista só `published`, com `<audio>` e fontes
-  - [ ] páginas públicas e logs sem e-mail nem chat ID (teste procura os valores na resposta e no `caplog`)
+  - [x] usuário novo se cadastra e recebe o link do bot; e-mail repetido (mesmo com maiúsculas diferentes) mostra erro; campos inválidos → 422 com a mensagem
+  - [x] sem login, `/admin` redireciona para `/admin/login`; senha errada não cria sessão; `ADMIN_PASSWORD` vazio → 503
+  - [x] com login, o admin dispara um episódio manual e o reprocessamento (pipeline com fakes em `BackgroundTasks`) e vê o status mudar; clique duplo → "já em execução"
+  - [x] `/episodios` lista só `published`, com `<audio>` e fontes
+  - [x] páginas públicas e logs sem e-mail nem chat ID (teste procura os valores na resposta e no `caplog`)
 - Depende de: Fases 6 e 7 (link do bot e rota do áudio)
 
 ### Fase 9 — Deploy (extra)
@@ -640,3 +640,11 @@ Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/plan
 | 58 | Feed omite o item cujo MP3 sumiu do storage; remove caracteres inválidos em XML 1.0 dos textos | Um item ou caractere quebrado invalidaria o feed inteiro | Devolver 500 | `web/feed.py` | agente (implementador + revisor) |
 | 59 | `HEAD` em `/feed.xml` e `/audio/{key}`; `/audio/{key}` só serve `*.mp3` (`.tmp` → 404) | Validadores e agregadores de podcast usam HEAD; arquivo em gravação não é servido | — | `web/feed.py` | agente (orquestrador, autorizado pelo dono) |
 | 60 | Poller avança o offset só depois de processar o update; chat já vinculado que reenvia `/start` recebe "Você já está cadastrado" | Falha do banco não perde o `/start`; reentrega após reinício não confunde o usuário | Avançar antes; responder a ajuda | `distribution/telegram_link.py` | agente (orquestrador, autorizado pelo dono) |
+| 61 | `create_app(settings)` em `web/app.py` e `web/deps.py` com `get_pipeline_deps` e `get_session_factory` | O `SessionMiddleware` é fixado na construção do app; as dependências do pipeline precisam ser trocáveis nos testes | Só `dependency_overrides` | `web/` | agente (escritor-de-testes + implementador) |
+| 62 | htmx 2.0.4 vendorizado em `web/static` | Mais simples que CDN com SRI; funciona offline; sem hash para manter | CDN com `integrity` | `web/static` | agente (implementador) |
+| 63 | E-mail validado por regex; cadastro com `TELEGRAM_BOT_USERNAME` vazio → 503 sem criar usuário | Evita a dependência `email-validator`; sem bot não há como vincular | `email-validator`; cadastrar sem link | `users/service.py`, `web/routes/` | agente (implementador) |
+| 64 | Só links `http(s)` nas fontes: descartados na coleta (WARNING) e filtro `safe_url` nos templates (outros esquemas viram `#`) | XSS por `javascript:`/`data:` vindo de um feed (bloqueante da revisão) | Só o autoescape do Jinja | `news/rss.py`, `web/templating.py` | agente (orquestrador, autorizado pelo dono) |
+| 65 | Episódio manual: 409 "Já há um episódio em execução" se já existe manual em `pending` ou etapa; checagem e criação sob um `threading.Lock` | Clique duplo criaria dois episódios, com entregas e cotas em dobro; um processo só (decisão 46) | Aceitar manuais em paralelo | `web/routes/admin.py` | agente (orquestrador, autorizado pelo dono) |
+| 66 | Segurança do admin: 5 falhas de login em 5 min → 429 (limite global, em `app.state`); `ADMIN_PASSWORD` >= 12 e `SESSION_SECRET` >= 32 quando preenchidos; POST do admin com `Origin`/`Referer` de outro host → 403, além de `SameSite=lax` | Senha única de ambiente; defesa em profundidade contra CSRF. Trade-off aceito: um terceiro pode travar o login por 5 min; POST sem `Origin` e sem `Referer` passa (navegadores atuais mandam `Origin`). Na Fase 9, o Caddy precisa manter o `Host` | Limite por IP; token CSRF no formulário | `web/auth.py`, `config.py` | agente (orquestrador, autorizado pelo dono) |
+| 67 | Risco aceito: o cadastro responde "e-mail já cadastrado", o que permite saber se um e-mail está na base (nunca de quem é) | Previsto na spec da Fase 8; a alternativa exigiria confirmação por e-mail, fora do MVP | Mensagem genérica com confirmação por e-mail | `web/routes/` | agente (orquestrador, autorizado pelo dono) |
+| 68 | `/episodios` omite o player quando o MP3 não existe e só usa a key validada; RF02 (pausar) fica ⚠️: só existe no banco, sem tela | Mesmo critério do feed (decisão 58); pausar pela web não estava nas rotas da spec | Tela de pausa (fora do escopo da Fase 8) | `web/` | agente (implementador) |

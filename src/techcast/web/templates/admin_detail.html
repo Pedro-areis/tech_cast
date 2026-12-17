@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admin: episódio {{ episode.id }}{% endblock %}
+{% block content %}
+<p><a href="/admin">Voltar à lista</a></p>
+<h1>Episódio {{ episode.id }}: {{ script.get("title") or "sem roteiro" }}</h1>
+<p>Status: {{ status_label(episode.status) }}{% if episode.failed_stage %} na etapa {{ stage_label(episode.failed_stage) }}{% endif %}</p>
+{% if episode.error_message %}<p class="error" role="alert">{{ episode.error_message }}</p>{% endif %}
+{% if episode.status.value == "failed" %}
+<form method="post" action="/admin/episodios/{{ episode.id }}/retry">
+  <button type="submit">Reprocessar da etapa que falhou</button>
+</form>
+{% endif %}
+
+<h2>Pautas</h2>
+<ol>{% for story in episode.stories %}<li>{{ story.title }}</li>{% else %}<li>Nenhuma pauta.</li>{% endfor %}</ol>
+
+<h2>Roteiro</h2>
+{% for section in script.get("sections", []) %}
+<h3>{{ section.get("heading") }}</h3>
+<p>{{ section.get("text") }}</p>
+{% else %}
+<p>Ainda sem roteiro.</p>
+{% endfor %}
+
+<h2>Fontes</h2>
+<ul>
+{% for s in sources %}
+  <li><a href="{{ s.url|safe_url }}" rel="noopener noreferrer">{{ s.title }}</a>: {{ s.source_name }}, {{ s.published_at.strftime("%d/%m/%Y") }} ({{ s.url }})</li>
+{% else %}<li>Nenhuma fonte.</li>{% endfor %}
+</ul>
+
+<h2>Entregas</h2>
+<table>
+  <caption>Entregas</caption>
+  <thead><tr><th scope="col">Usuário</th><th scope="col">Status</th><th scope="col">Erro</th></tr></thead>
+  <tbody>
+  {% for d in deliveries %}
+    <tr><td>{{ d.user.name }} (id {{ d.user_id }})</td><td>{{ d.status.value }}</td><td>{{ d.error_message or "" }}</td></tr>
+  {% else %}<tr><td colspan="3">Nenhuma entrega.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

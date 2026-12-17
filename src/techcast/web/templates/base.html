@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Sem isto o HTMX ignora respostas 4xx; queremos trocar o fragmento também no 422. #}
+  <meta name="htmx-config" content='{"responseHandling":[{"code":".*","swap":true}]}'>
+  <title>{% block title %}TechCast{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 1rem; line-height: 1.5; color: #1a1a1a; }
+    nav a { margin-right: 1rem; }
+    label { display: block; margin-top: .75rem; font-weight: 600; }
+    input { padding: .4rem; width: 100%; max-width: 24rem; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: .5rem 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #ccc; padding: .4rem; text-align: left; }
+    .error { color: #a00000; }
+    .ok { color: #1b6e1b; }
+    audio { width: 100%; }
+    a:focus, button:focus, input:focus { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+  </style>
+  <script src="/static/htmx.min.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Principal">
+      <a href="/">Cadastro</a>
+      <a href="/episodios">Episódios</a>
+      <a href="/admin">Admin</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

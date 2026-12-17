@@ -26,9 +26,9 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Usuários
 | Requisito | Status |
 |---|---|
-| RF01. Cadastro com nome, e-mail, destino do canal (ex.: chat ID do Telegram) e data de cadastro | ❌ |
-| RF02. Preferências do usuário: canal de entrega e opção de pausar o recebimento | ❌ |
-| RF03. Vínculo com o Telegram por link de convite (`/start <token>`), sem o usuário digitar o chat ID | ⚠️ `distribution/telegram_link.py` (o link é gerado no cadastro, Fase 8) |
+| RF01. Cadastro com nome, e-mail, destino do canal (ex.: chat ID do Telegram) e data de cadastro | ✅ `users/service.py`, `web/routes/public.py` |
+| RF02. Preferências do usuário: canal de entrega e opção de pausar o recebimento | ⚠️ cadastro com canal `telegram`; pausar só no banco (`is_paused`), sem tela |
+| RF03. Vínculo com o Telegram por link de convite (`/start <token>`), sem o usuário digitar o chat ID | ✅ `distribution/telegram_link.py` + link gerado em `users/service.py` |
 
 ### Pesquisa de notícias
 | Requisito | Status |
@@ -76,10 +76,10 @@ Legenda de status: ✅ implementado · ⚠️ parcial · ❌ ausente
 ### Interface web
 | Requisito | Status |
 |---|---|
-| RF27. Página pública de cadastro | ❌ |
-| RF28. Histórico de episódios com player de áudio | ❌ |
-| RF29. Admin: ver roteiros e fontes de cada episódio | ❌ |
-| RF30. Admin: ver o status do processamento e disparar reprocessamento ou episódio manual | ❌ |
+| RF27. Página pública de cadastro | ✅ `GET /` e `POST /signup` |
+| RF28. Histórico de episódios com player de áudio | ✅ `GET /episodios` |
+| RF29. Admin: ver roteiros e fontes de cada episódio | ✅ `GET /admin/episodios/{id}` |
+| RF30. Admin: ver o status do processamento e disparar reprocessamento ou episódio manual | ✅ `/admin`, retry e episódio manual |
 
 ## Requisitos não funcionais
 - **Custo:** zero de custo recorrente. Cada provedor tem o limite gratuito documentado em `docs/FEASIBILITY.md`, e o uso estimado fica abaixo de 20% desse limite.

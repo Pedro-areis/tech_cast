@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Admin: episódios{% endblock %}
+{% block content %}
+<h1>Episódios</h1>
+<form method="post" action="/admin/episodios" style="display:inline">
+  <button type="submit">Gerar episódio manual</button>
+</form>
+<form method="post" action="/admin/logout" style="display:inline">
+  <button type="submit">Sair</button>
+</form>
+{% include "_admin_list.html" %}
+{% endblock %}

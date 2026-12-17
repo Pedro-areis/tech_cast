@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Self
+from urllib.parse import urlsplit
 
 import feedparser
 import httpx
@@ -158,6 +159,11 @@ class RssNewsSource(NewsSource):
             title = clean_text(entry.get("title", ""))
             link = entry.get("link", "")
             if not title or not link:
+                incomplete += 1
+                continue
+            if urlsplit(link.strip()).scheme.lower() not in ("http", "https"):
+                # `javascript:` e `data:` virariam XSS no `href` da página; só http(s) entra.
+                logger.warning("link com esquema não http(s) descartado", extra={"feed": feed.name})
                 incomplete += 1
                 continue
             published = _entry_date(entry)

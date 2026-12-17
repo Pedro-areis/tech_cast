@@ -1,0 +1,19 @@
+{# Enquanto algum episódio roda, o HTMX recarrega este bloco a cada 5 s; ao terminar, a nova versão não traz mais o gatilho e a atualização para. #}
+<div id="episode-list" {% if running %}hx-get="/admin/lista" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <table>
+    <caption>Episódios</caption>
+    <thead><tr><th scope="col">Id</th><th scope="col">Período</th><th scope="col">Status</th><th scope="col">Erro</th></tr></thead>
+    <tbody>
+    {% for e in episodes %}
+      <tr>
+        <td><a href="/admin/episodios/{{ e.id }}">{{ e.id }}</a></td>
+        <td>{{ e.period_key or "manual" }}</td>
+        <td>{{ status_label(e.status) }}{% if e.failed_stage %} na etapa {{ stage_label(e.failed_stage) }} ({{ e.failed_stage.value }}){% endif %}</td>
+        <td class="error">{{ e.error_message or "" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4">Nenhum episódio.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
