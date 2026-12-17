@@ -45,3 +45,9 @@ def str_enum(enum_cls: type, name: str) -> SAEnum:
         create_constraint=True,
         values_callable=lambda e: [member.value for member in e],
     )
+
+
+def as_utc(value: datetime) -> datetime:
+    """Trata uma data sem fuso como UTC. O SQLite devolve as colunas `DateTime` sem
+    fuso (ele não guarda esse dado), mas tudo o que gravamos está em UTC."""
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)

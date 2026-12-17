@@ -18,6 +18,22 @@ uv run alembic upgrade head
 uv run pytest
 ```
 
+## Pipeline, agendamento e CLI (Fase 6)
+
+O servidor (`uv run fastapi dev src/techcast/web/app.py`) liga um agendador (APScheduler, licença MIT) que, toda segunda às 6h (`America/Sao_Paulo`), cria o episódio da semana e roda o pipeline (pesquisa, roteiro, áudio, distribuição), e toda noite às 23h coleta notícias. Rode com **um só worker** do uvicorn, senão os jobs duplicam. A mesma execução pode ser feita à mão:
+
+```bash
+uv run techcast episode run                 # episódio da semana atual (se já existe, roda o existente)
+uv run techcast episode run --manual --days 7   # episódio avulso dos últimos N dias
+uv run techcast episode retry <id>          # reprocessa um episódio com falha, da etapa que falhou
+uv run techcast episode resume <id>         # retoma um episódio parado numa etapa (processo morto) ou pending
+uv run techcast news collect                # coleta avulsa de notícias (o mesmo do job diário)
+```
+
+A saída é uma linha com o id e o status final; o código de saída é 0 (`published`), 1 (`failed`) ou 2 (episódio ocupado por outra execução ou inexistente; o `argparse` também sai com 2 em argumento inválido, ex.: `--days 0`). Se o servidor estava desligado no horário semanal e volta em até 1 h, o job semanal roda na subida (o `UNIQUE` da semana impede duplicar). Os logs da CLI vão para o stderr. A CLI e os testes não ligam o agendador (`SCHEDULER_ENABLED=false` o desliga no servidor também). `Episode.audio_path` guarda a key do áudio (ex.: `techcast-2026-W47.mp3`), não o caminho completo.
+
+Variáveis novas (padrões em `.env.example`): `SCHEDULER_ENABLED`, `SCHEDULE_DAY_OF_WEEK`, `SCHEDULE_HOUR`, `SCHEDULE_MINUTE`, `SCHEDULE_TIMEZONE`, `NEWS_COLLECT_ENABLED`, `NEWS_COLLECT_HOUR`, `NEWS_MAX_ITEMS`, `NEWS_COVERAGE_THRESHOLD`, `LOCKS_DIR`. Teste com serviços reais (manual): `uv run pytest -m live tests/test_pipeline_live.py -s`.
+
 ## Como o projeto é desenvolvido
 
 O plano inteiro está numa spec só: [`docs/specs/001-mvp-podcast-semanal.md`](docs/specs/001-mvp-podcast-semanal.md). Ela é executada fase a fase pelo fluxo de agentes do Claude Code:

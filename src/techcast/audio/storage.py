@@ -18,7 +18,9 @@ class AudioStorage(ABC):
     @abstractmethod
     def save(self, key: str, data: bytes) -> str:
         """Grava o áudio sob `key` (ex.: `techcast-2026-W46.mp3`, único por episódio,
-        como pede o Spotify) e devolve onde ele ficou. Sobrescreve se já existir, para
+        como pede o Spotify) e devolve a própria `key`, a referência que vai para
+        `Episode.audio_path` (decisão 47: o banco não guarda caminho da máquina).
+        Sobrescreve se já existir, para
         que o reprocessamento da etapa de áudio possa gravar de novo."""
 
     @abstractmethod
@@ -61,7 +63,7 @@ class LocalAudioStorage(AudioStorage):
         except OSError:
             tmp.unlink(missing_ok=True)  # não deixa .tmp parcial para trás
             raise
-        return str(path)
+        return key
 
     def load(self, key: str) -> bytes:
         return self._path(key).read_bytes()

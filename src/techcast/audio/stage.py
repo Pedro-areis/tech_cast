@@ -92,7 +92,8 @@ def run_synthesis(
             },
         )
     try:
-        saved_path = storage.save(audio_key(episode), mp3)
+        key = audio_key(episode)
+        storage.save(key, mp3)
     except OSError as exc:
         logger.error(
             "etapa falhou",
@@ -100,7 +101,9 @@ def run_synthesis(
         )
         state.fail(episode, f"{type(exc).__name__}: {str(exc)[:500]}")
         return False
-    episode.audio_path = saved_path
+    # Decisão 47: guarda a key do storage (não o caminho da máquina): `load`, o feed e
+    # a distribuição usam a key.
+    episode.audio_path = key
     state.advance(episode)
     logger.info(
         "etapa concluída",

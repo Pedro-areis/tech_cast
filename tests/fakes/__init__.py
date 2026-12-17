@@ -103,8 +103,10 @@ class FakeDistributor(Distributor):
     def __init__(self, fail_for: set[int] | None = None) -> None:
         self.fail_for = fail_for or set()
         self.sent: list[tuple[int, Recipient]] = []
+        self.episodes: list[EpisodeToSend] = []  # o que cada entrega recebeu
 
     def deliver(self, episode: EpisodeToSend, recipient: Recipient) -> None:
         if recipient.user_id in self.fail_for:
             raise ConnectionError(f"entrega falhou para o usuário {recipient.user_id}")
         self.sent.append((episode.episode_id, recipient))
+        self.episodes.append(episode)
