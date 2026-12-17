@@ -136,6 +136,8 @@ Em qualquer opção, o texto é dividido em partes (o Google aceita ~5.000 bytes
 ### Telegram
 - **[C]** Bot API gratuita. `sendAudio` aceita arquivos de até 50 MB; o episódio tem ~7 MB.
 - O usuário precisa iniciar a conversa com o bot (`/start`). Com um link de convite com token (`t.me/<bot>?start=<token>`), o bot liga o chat ao cadastro sozinho.
+- **[C, Fase 7]** Custo: **zero**. A Bot API não tem plano pago nem cota por conta; o token vem do `@BotFather`. Limites conhecidos [H, documentação da Bot API; confirmar se o volume crescer]: `sendAudio` até **50 MB** (barrado na Fase 5 por `AUDIO_HARD_LIMIT_MB`); mensagens para chats diferentes em torno de **30 por segundo** e, para um mesmo chat, cerca de 1 por segundo. Com um grupo de amigos e 1 episódio por semana, o uso é desprezível; o envio é sequencial.
+- **[C, Fase 7]** O feed RSS é gerado pelo próprio servidor (`/feed.xml`), sem serviço externo e sem custo além do que a hospedagem (Fase 9) já tem.
 - Funciona sem servidor público: o bot faz requisições de saída (polling), então dá para testar tudo localmente antes do deploy.
 - Entrega individual com status por usuário (RF24) e conteúdo privado para o grupo de amigos.
 

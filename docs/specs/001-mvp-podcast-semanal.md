@@ -15,7 +15,7 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 4 | Curadoria e roteiro | ✅ concluída | `fase-4-curadoria-e-roteiro` (PR #4) | — |
 | 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
 | 6 | Pipeline e agendamento | 🟡 implementada, aguardando aceite | `fase-6-pipeline-e-agendamento` | falta o teste `live` manual com os provedores reais (critério 16) |
-| 7 | Distribuição | ⬜ pronta | — | depende da Fase 6 |
+| 7 | Distribuição | 🟡 implementada, aguardando aceite | `fase-7-distribuicao` (a partir da `fase-6`) | falta o teste `live` manual (Telegram com 2 usuários e validador de podcast) |
 | 8 | Interface web | ⬜ pronta | — | depende das Fases 6 e 7 |
 | 9 | Deploy (extra) | ⬜ pronta | — | depende das Fases 7 e 8; exige ações manuais do dono (cadastro na Oracle, DNS, Spotify) |
 
@@ -537,12 +537,12 @@ Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e ale
 - Arquivos/módulos prováveis: `distribution/telegram.py`, `distribution/telegram_link.py`, `distribution/factory.py`, `audio/storage.py`, `web/feed.py`, `web/app.py`, `scheduler/jobs.py`, `config.py`, `.env.example`, `README.md` (criar o bot no BotFather), `FEASIBILITY.md`.
 - TDD: sim
 - Critérios de aceite:
-  - [ ] `sendAudio` montado corretamente (testado com `httpx.MockTransport`); 403 vira `TelegramError` com a descrição; token e chat ID fora do log e da mensagem de erro (teste procura os valores em `caplog` e na exceção)
-  - [ ] legenda nunca passa de 1024 caracteres, cita as fontes e termina com "… e mais N fontes" quando corta
-  - [ ] `/start <token>` válido vincula o chat e apaga o token; token inválido ou já usado não vincula e responde a ajuda; o offset avança (o mesmo update não é processado duas vezes na mesma execução)
-  - [ ] sem `TELEGRAM_BOT_TOKEN`, `build_distributors` devolve `[]` e o job do poller não é registrado
-  - [ ] `/feed.xml` gera XML válido (lido de volta com `ElementTree`) com os campos obrigatórios do canal e do item, `enclosure` com `length` em bytes, `guid` estável e `pubDate` em RFC 2822; só episódios `published`
-  - [ ] `/audio/{key}` devolve o MP3 com suporte a `Range` (206); key inválida (`..`, `/`) ou inexistente → 404
+  - [x] `sendAudio` montado corretamente (testado com `httpx.MockTransport`); 403 vira `TelegramError` com a descrição; token e chat ID fora do log e da mensagem de erro (teste procura os valores em `caplog` e na exceção)
+  - [x] legenda nunca passa de 1024 caracteres, cita as fontes e termina com "… e mais N fontes" quando corta
+  - [x] `/start <token>` válido vincula o chat e apaga o token; token inválido ou já usado não vincula e responde a ajuda; o offset avança (o mesmo update não é processado duas vezes na mesma execução)
+  - [x] sem `TELEGRAM_BOT_TOKEN`, `build_distributors` devolve `[]` e o job do poller não é registrado
+  - [x] `/feed.xml` gera XML válido (lido de volta com `ElementTree`) com os campos obrigatórios do canal e do item, `enclosure` com `length` em bytes, `guid` estável e `pubDate` em RFC 2822; só episódios `published`
+  - [x] `/audio/{key}` devolve o MP3 com suporte a `Range` (206); key inválida (`..`, `/`) ou inexistente → 404
   - [ ] teste `live` manual: o episódio chega no Telegram de pelo menos dois usuários de teste; o `feed.xml` local passa num validador de podcast (colando o XML)
 - Depende de: Fase 6
 
@@ -635,3 +635,8 @@ Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/plan
 | 53 | `select_candidates` ganha `coverage_threshold=0.5` opcional; cobertura calculada com índice invertido | O limiar é configurável (`NEWS_COVERAGE_THRESHOLD`); 3.000 itens bem abaixo de 1 s | Comparar todos os pares | `news/prefilter.py` | agente (implementador) |
 | 54 | Logs da CLI vão para o stderr; o servidor continua no stdout. Chat ID trocado por `[chat]` em erros de entrega e logs | A saída da CLI é uma linha só no stdout; dado pessoal fora dos logs | — | `cli.py`, `logging.py`, `distribution/stage.py` | agente (implementador) |
 | 55 | `edge-tts` movido do grupo `spikes` para as dependências do pacote | Estava só no grupo `spikes` desde a Fase 5; o pacote instalado sem esse grupo (ex.: no container) não teria o TTS | — (dependência já aprovada no ADR 0002) | `pyproject.toml` | agente (orquestrador) |
+| 56 | Um `logging.Filter` descarta os registros do logger `httpx` com URL da API do Telegram; exceções e logs do Telegram levam só o tipo do erro | O próprio `httpx` loga em INFO a URL com o token do bot | Baixar o nível do logger `httpx` globalmente | `distribution/telegram.py` | agente (implementador) |
+| 57 | `episode_sources` público em `distribution/stage.py`, reaproveitado pelo feed | Uma regra só para "fontes do episódio" | Duplicar a consulta no feed | `distribution/stage.py`, `web/feed.py` | agente (implementador) |
+| 58 | Feed omite o item cujo MP3 sumiu do storage; remove caracteres inválidos em XML 1.0 dos textos | Um item ou caractere quebrado invalidaria o feed inteiro | Devolver 500 | `web/feed.py` | agente (implementador + revisor) |
+| 59 | `HEAD` em `/feed.xml` e `/audio/{key}`; `/audio/{key}` só serve `*.mp3` (`.tmp` → 404) | Validadores e agregadores de podcast usam HEAD; arquivo em gravação não é servido | — | `web/feed.py` | agente (orquestrador, autorizado pelo dono) |
+| 60 | Poller avança o offset só depois de processar o update; chat já vinculado que reenvia `/start` recebe "Você já está cadastrado" | Falha do banco não perde o `/start`; reentrega após reinício não confunde o usuário | Avançar antes; responder a ajuda | `distribution/telegram_link.py` | agente (orquestrador, autorizado pelo dono) |

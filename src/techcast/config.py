@@ -87,6 +87,19 @@ class Settings(BaseSettings):
     # Pasta das travas de execução por episódio (arquivos .lock).
     locks_dir: str = "./data/locks"
 
+    # Distribuição (Fase 7, ADR 0009). Sem token, o Telegram fica desligado (só o feed RSS).
+    telegram_bot_token: SecretStr | None = None
+    telegram_bot_username: str = ""  # sem "@"; monta o link t.me/<username>?start=<token>
+    telegram_poll_seconds: int = Field(default=60, gt=0)  # intervalo do job de vínculo
+    # Feed RSS (Spotify). `PUBLIC_BASE_URL` é a URL pública do servidor (sem "/" final);
+    # vazio = `/feed.xml` responde 503. O e-mail do dono aparece no feed, que é público.
+    public_base_url: str = ""
+    podcast_title: str = "TechCast"
+    podcast_description: str = "As principais notícias de tecnologia da semana."
+    podcast_image_url: str = ""
+    podcast_owner_name: str = ""
+    podcast_owner_email: str = ""
+
     @model_validator(mode="after")
     def _check_schedule_settings(self) -> "Settings":
         try:

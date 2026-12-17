@@ -34,6 +34,12 @@ A saída é uma linha com o id e o status final; o código de saída é 0 (`publ
 
 Variáveis novas (padrões em `.env.example`): `SCHEDULER_ENABLED`, `SCHEDULE_DAY_OF_WEEK`, `SCHEDULE_HOUR`, `SCHEDULE_MINUTE`, `SCHEDULE_TIMEZONE`, `NEWS_COLLECT_ENABLED`, `NEWS_COLLECT_HOUR`, `NEWS_MAX_ITEMS`, `NEWS_COVERAGE_THRESHOLD`, `LOCKS_DIR`. Teste com serviços reais (manual): `uv run pytest -m live tests/test_pipeline_live.py -s`.
 
+## Distribuição: Telegram e feed RSS (Fase 7)
+
+**Criar o bot (uma vez):** no Telegram, converse com `@BotFather`, envie `/newbot`, escolha um nome e um username terminado em `bot`. O BotFather devolve o **token** (`TELEGRAM_BOT_TOKEN`, segredo: só no `.env`) e o username é o que aparece em `t.me/<username>` (`TELEGRAM_BOT_USERNAME`, sem `@`). Com o token definido, o servidor liga o job `telegram_link` (a cada `TELEGRAM_POLL_SECONDS`, padrão 60 s), que lê as mensagens do bot: quando o usuário abre `https://t.me/<username>?start=<token do convite>` e toca em "Iniciar", o chat é vinculado ao cadastro e o bot responde "Pronto!". Sem token, o Telegram fica desligado (aviso no log) e os episódios são publicados sem entregas.
+
+**Feed RSS (Spotify e outros apps):** `GET /feed.xml` lista os episódios publicados e `GET /audio/<key>` serve os MP3 (com suporte a `Range`). Configure `PUBLIC_BASE_URL` (URL pública com HTTPS, sem barra final; vazio = o feed responde 503), `PODCAST_TITLE`, `PODCAST_DESCRIPTION`, `PODCAST_IMAGE_URL` (capa quadrada, JPG/PNG), `PODCAST_OWNER_NAME` e `PODCAST_OWNER_EMAIL` (**público no feed**: use um e-mail dedicado ao podcast). O cadastro do feed no Spotify fica para depois do deploy (Fase 9).
+
 ## Como o projeto é desenvolvido
 
 O plano inteiro está numa spec só: [`docs/specs/001-mvp-podcast-semanal.md`](docs/specs/001-mvp-podcast-semanal.md). Ela é executada fase a fase pelo fluxo de agentes do Claude Code:

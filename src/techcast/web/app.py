@@ -10,6 +10,7 @@ from techcast.episodes.pipeline import build_pipeline_deps
 from techcast.logging import configure_logging
 from techcast.news.factory import build_news_source
 from techcast.scheduler.jobs import build_scheduler
+from techcast.web.feed import router as feed_router
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="TechCast", lifespan=lifespan)
+
+
+app.include_router(feed_router)
 
 
 @app.get("/health")
