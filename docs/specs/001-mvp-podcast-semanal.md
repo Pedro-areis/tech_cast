@@ -14,12 +14,20 @@ Atualizado pelo orquestrador ao fim de cada fase (ver `.claude/CLAUDE.md`, "Troc
 | 3 | Pesquisa de notícias | ✅ concluída | `fase-3-pesquisa-de-noticias` (PR #3) | — |
 | 4 | Curadoria e roteiro | ✅ concluída | `fase-4-curadoria-e-roteiro` (PR #4) | — |
 | 5 | Geração de áudio | ✅ concluída | `fase-5-geracao-de-audio` (PR #6) | — |
-| 6 | Pipeline e agendamento | 🟡 implementada, aguardando aceite | `fase-6-pipeline-e-agendamento` | falta o teste `live` manual com os provedores reais (critério 16) |
-| 7 | Distribuição | 🟡 implementada, aguardando aceite | `fase-7-distribuicao` (a partir da `fase-6`) | falta o teste `live` manual (Telegram com 2 usuários e validador de podcast) |
+| 6 | Pipeline e agendamento | 🟡 implementada, aguardando aceite | `fase-6-pipeline-e-agendamento` | episódio manual real gerado em produção em 2026-12-26; falta registrar os tokens da curadoria (critério 16) |
+| 7 | Distribuição | 🟡 implementada, aguardando aceite | `fase-7-distribuicao` (a partir da `fase-6`) | Telegram entregue a 1 usuário e feed aceito pelo Spotify em 2026-12-26; faltam o 2º usuário e o validador de podcast |
 | 8 | Interface web | 🟡 implementada, aguardando aceite | `fase-8-interface-web` (a partir da `fase-7`) | — (aceite do dono navegando pela web) |
-| 9 | Deploy (extra) | 🟡 arquivos prontos, aguardando o dono | `fase-9-deploy` (a partir da `fase-8`) | ações do dono: Docker para validar o build, conta e VM na Oracle, alerta de orçamento, DuckDNS, `.env` de produção, Spotify (passo a passo em `docs/DEPLOY.md`) |
+| 9 | Deploy (extra) | 🟡 no ar numa VM **temporária**, aguardando aceite | `fase-9-deploy` (a partir da `fase-8`) | **até 2027-01-20:** escolher a hospedagem definitiva (D11) e migrar `data/` e `.env`; o crédito que paga a VM acaba em 2027-01-22. Ver "Situação do deploy" abaixo |
 
 Status: ✅ concluída · 🟡 implementada, aguardando aceite · 🔄 em execução · ⬜ pronta · ⛔ bloqueada por decisão em aberto
+
+### Situação do deploy (2026-12-26)
+
+- **No ar:** <https://techcast.duckdns.org>, com HTTPS, `/feed.xml`, capa em `/static/cover.jpg` e bot do Telegram. Podcast público no Spotify, com o episódio manual `techcast-episode-1`.
+- **Onde:** VM `VM.Standard.E5.Flex` (AMD, 1 OCPU, 12 GB, Ubuntu 24.04) na Oracle, região de Chicago, paga com o crédito de teste de US$ 300 (estimativa do console: US$ 42,18 por mês). Sem upgrade para Pay As You Go, o cartão não é cobrado, e a Oracle toma a VM de volta no fim do crédito.
+- **Por que não a A1 gratuita:** "Out of host capacity" nos três domínios de disponibilidade, inclusive com 1 OCPU e 6 GB. A `VM.Standard.E2.1.Micro` não apareceu na lista de formas.
+- **Falta validar:** episódio automático de segunda, 2026-12-28, às 6h; `sudo reboot` com a volta sozinha; cron do backup e restauração de teste; build em `linux/arm64`.
+- **Próximo passo:** conferir o episódio de 2026-12-28 e decidir a D11.
 
 Fases 0 a 4 foram feitas antes do fluxo `/planejar` + `/executar`; o histórico delas está em [`docs/relatorios/001/LEGADO.md`](../relatorios/001/LEGADO.md).
 
@@ -421,7 +429,7 @@ Decisões: D4 (só o admin pede episódio manual), P4 (`python-multipart` e `its
 
 ### Fase 9: deploy
 
-Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e alerta de orçamento de US$ 1; sem cartão no Google Cloud (ADR 0010).
+Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e alerta de orçamento de US$ 1; sem cartão no Google Cloud (ADR 0010). Temporariamente, até 2027-01-20, a produção roda numa VM AMD paga com o crédito de teste (decisão 72).
 
 - `Dockerfile` multi-stage com `uv`, imagem `linux/arm64` e `linux/amd64`, ffmpeg instalado, usuário sem root.
 - `docker-compose.yml`: serviço `app` (um processo `uvicorn`, `restart: unless-stopped`, volume `./data` com banco, áudios e travas) e serviço `caddy` (HTTPS automático com Let's Encrypt, proxy para o `app`).
@@ -562,19 +570,20 @@ Decisão D7: VM ARM da Oracle Cloud Always Free, com cartão só na Oracle e ale
 - Escopo: `Dockerfile`, `docker-compose.yml` com volumes e Caddy (HTTPS), VM ARM na Oracle Always Free (D7, ADR 0010), DNS, backup diário do SQLite, `docs/DEPLOY.md`, alerta de orçamento, cadastro do feed no Spotify.
 - TDD: não
 - Critérios de aceite:
-  - [ ] `docker compose up` sobe a aplicação localmente com as mesmas variáveis de ambiente, e a imagem builda para `linux/arm64`
+  - [ ] `docker compose up` sobe a aplicação localmente com as mesmas variáveis de ambiente, e a imagem builda para `linux/arm64` (parcial: validado em `linux/amd64` na VM em 2026-12-26; falta o arm64)
   - [ ] o servidor reinicia e volta sozinho (`restart: unless-stopped`); dados persistem no volume
   - [ ] backup diário gerado e restaurado com sucesso num teste manual
-  - [ ] `https://<domínio>/feed.xml` acessível e cadastrado no Spotify for Creators (ação do dono)
+  - [x] `https://<domínio>/feed.xml` acessível e cadastrado no Spotify for Creators (ação do dono; 2026-12-26)
   - [ ] o episódio da semana seguinte é gerado e entregue sem ação manual
 - Depende de: Fases 7 e 8. A criação da conta e da VM na Oracle (com o cartão), o alerta de orçamento, o DNS e o cadastro no Spotify são feitos pelo dono; o `/executar` prepara os arquivos e o passo a passo e para antes de qualquer ação em serviço externo. Se a Oracle não tiver capacidade ARM disponível, a fase para e volta ao `/planejar`.
 
 ## Decisões em aberto
 
-Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/planejar` de 2026-12-10 (decisões 36 a 46 no registro abaixo). Pergunta nova que bloquear uma fase entra aqui, com a sugestão e a fase em que é necessária.
+A D11 está aberta (hospedagem definitiva). As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/planejar` de 2026-12-10 (decisões 36 a 46 no registro abaixo). Pergunta nova que bloquear uma fase entra aqui, com a sugestão e a fase em que é necessária.
 
 | # | Pergunta | Sugestão | Necessária na |
 |---|---|---|---|
+| D11 | Onde o TechCast roda depois do crédito de teste? (a) VM A1 da Oracle Always Free, se surgir vaga: funciona 24 h e mantém o domínio, mas pode ser recuperada por ociosidade; (b) PC do dono com Tailscale Funnel: não depende da Oracle, mas sai do ar com o PC desligado, muda o endereço do feed (atualizar no Spotify) e o agendador só recupera atraso de até 1 h (decisão 49) | Continuar tentando a A1 (até 2 OCPUs e 12 GB no total); se não houver vaga até 2027-01-20, usar o PC. A opção (b) exige ADR novo e registro no `FEASIBILITY.md` | Fase 9, até 2027-01-20 |
 
 ## Registro de decisões
 
@@ -651,3 +660,7 @@ Nenhuma. As decisões D3, D4, D5, D7, D9, D10 e P1 a P4 foram fechadas no `/plan
 | 69 | Backup do SQLite por `scripts/backup_db.py` (API `sqlite3.Connection.backup`, biblioteca padrão) chamado pelo cron do host, 7 cópias em `data/backups/` | Sem código novo no pacote; funciona com o agendador desligado; cópia consistente com o banco em uso (WAL) | Job no APScheduler; binário `sqlite3` | `scripts/`, `docs/DEPLOY.md` | agente (implementador) |
 | 70 | Imagem `python:3.12-slim-bookworm` com `ffmpeg` e `tzdata`; usuário sem root com UID/GID por build arg (`APP_UID`/`APP_GID`), casando com o dono de `./data` na VM; uvicorn com `--proxy-headers` atrás do Caddy (porta 8000 não publicada); compose força `DATABASE_URL`, `AUDIO_DIR`, `LOCKS_DIR` e `SESSION_HTTPS_ONLY=true`; logs com rotação | Bind mount precisa do mesmo dono; `ZoneInfo` depende do tzdata; esquema https correto atrás do proxy | Volume nomeado; UID fixo | `Dockerfile`, `docker-compose.yml`, `scripts/entrypoint.sh` | agente (implementador + revisor) |
 | 71 | DNS: subdomínio gratuito do DuckDNS (escolha final pedida pela spec; limites em `FEASIBILITY.md`) | Gratuito, sem cartão, HTTPS com Let's Encrypt pelo Caddy | Domínio próprio pago; outros DNS dinâmicos | `deploy/Caddyfile`, `docs/DEPLOY.md` | agente (orquestrador, autorizado pelo dono) |
+| 72 | Produção temporária numa VM `VM.Standard.E5.Flex` (AMD) da Oracle, paga com o crédito de teste de US$ 300, até 2027-01-20 | Sem capacidade A1 em Chicago; permite validar o projeto no ar sem cobrança no cartão. O destino da D7 (Always Free) continua sendo a preferência | Esperar vaga na A1; Pay As You Go; ir direto para o PC com Tailscale Funnel | `docs/DEPLOY.md`, Fase 9 | humano |
+| 73 | Sem botão para enviar um episódio já `published` a quem se vinculou depois; por ora, procedimento manual no `DEPLOY.md` | Caso raro; mudaria a regra de `published` ser terminal (decisão 13) | Botão "enviar a quem ainda não recebeu" no admin | `docs/DEPLOY.md` | humano |
+| 74 | Capa em `src/techcast/web/static/cover.jpg` (3000 x 3000), sem o logo do Spotify; a descrição do podcast avisa que roteiro e voz são gerados por IA | Servida pelo próprio app; o logo é marca de terceiro e o feed também vale para outros apps | Capa com o logo do Spotify; hospedar a imagem fora | `web/static`, `.env` da VM | humano |
+| 75 | Feed cadastrado no Spotify ainda na VM temporária | O Spotify permite trocar o link do feed depois; com o DuckDNS o endereço pode até continuar o mesmo | Esperar a hospedagem definitiva | Fase 9 | humano |
